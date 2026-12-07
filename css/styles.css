@@ -114,6 +114,17 @@ button:hover {
   padding: 6px 14px;
 }
 
+.btn-instalar {
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 6px 10px;
+}
+
+.btn-instalar[hidden] {
+  display: none;
+}
+
 .tabs {
   display: flex;
   overflow-x: auto;
@@ -859,4 +870,26 @@ input.fecha-hoy {
 .campanita-vacio {
   color: var(--text-dim);
   font-size: 13px;
+}
+
+
+@media (max-width: 420px) {
+  .app-header {
+    padding: 12px;
+  }
+
+  .app-header h1 {
+    font-size: 16px;
+  }
+
+  .header-acciones {
+    gap: 6px;
+  }
+
+  .btn-campanita,
+  .btn-instalar,
+  #btn-logout {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
 }
