@@ -893,3 +893,260 @@ input.fecha-hoy {
     font-size: 12px;
   }
 }
+
+
+/* Ajustes para celulares como Nubia Focus 5G (ancho CSS cercano a 360 px). */
+@media (max-width: 480px) {
+  #contenido {
+    padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .app-header {
+    gap: 8px;
+    padding: 11px 12px;
+  }
+
+  .app-header h1 {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .header-acciones {
+    gap: 5px;
+  }
+
+  .btn-campanita,
+  .btn-instalar,
+  #btn-logout {
+    min-height: 40px;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+
+  .tab-btn {
+    padding: 12px 5px;
+    font-size: 12px;
+  }
+
+  .form-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .form-item input,
+  .form-item select {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .form-item button {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .bloque-disponible-destacado {
+    padding: 14px;
+  }
+
+  .disponible-diario-form {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .disponible-diario-form label {
+    font-size: 14px;
+  }
+
+  .disponible-diario-form input {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .disponible-diario-resultado p:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+  }
+
+  .disponible-diario-resultado p:last-child span {
+    font-size: 22px;
+  }
+
+  .mes-selector {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mes-selector button {
+    min-height: 40px;
+  }
+
+  .periodo-fechas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  .periodo-fechas label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .periodo-fechas input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .periodo-fechas .check-periodo-pagado {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  #tab-impserv .mes-selector {
+    justify-content: space-between;
+  }
+
+  #copiar-mes-anterior {
+    flex: 1 0 100%;
+    min-height: 42px;
+  }
+
+  .item-fila:not(.item-cuenta) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .item-fila .item-nombre {
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .item-fila .check-pagado {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .item-fila .item-monto-input,
+  .item-fila .item-lau-input,
+  .item-fila .item-fecha-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  .item-fila .btn-borrar {
+    min-height: 42px;
+  }
+
+  .meta-input-group {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .meta-input-group input {
+    width: 100%;
+  }
+
+  .meta-total {
+    grid-column: 1 / -1;
+  }
+
+  .fila-tipo-cuenta {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .titulo-fila-cuenta {
+    width: auto;
+    padding-top: 0;
+  }
+
+  .grupo-cuentas {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .item-cuenta {
+    flex: 1 1 130px;
+    width: auto;
+    min-width: 130px;
+  }
+
+  .grilla-total {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .card-mes-total {
+    min-width: 0;
+    padding: 12px 10px;
+  }
+
+  .fila-dato {
+    gap: 4px;
+    font-size: 0.72rem;
+  }
+
+  .fila-dato .input-ingreso {
+    width: 72px;
+    flex: 0 0 72px;
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .form-item .check-debito {
+    order: 0;
+  }
+
+  .form-item button {
+    order: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  button,
+  .tab-btn,
+  .mes-selector button {
+    min-height: 44px;
+  }
+
+  .btn-rapido,
+  .btn-quitar-acceso {
+    min-height: 40px;
+  }
+
+  .btn-borrar-cuenta {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 4px 8px;
+  }
+
+  .form-nuevo-acceso input,
+  .form-nuevo-acceso button {
+    min-height: 46px;
+    font-size: 16px;
+  }
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
