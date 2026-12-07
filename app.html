@@ -43,7 +43,12 @@
   </div>
   <main id="contenido">
     <section id="tab-total" class="tab-content">
-      <h3 class="subtitulo-extra">Resumen <span id="anio-total-label"></span></h3>
+      <div class="cabecera-total">
+        <h3 class="subtitulo-extra">Resumen</h3>
+        <label for="selector-anio-total">Año
+          <select id="selector-anio-total" aria-label="Seleccionar año del resumen"></select>
+        </label>
+      </div>
       <div class="grilla-total" id="grilla-total"></div>
     </section>
     <script type="module" src="js/total.js"></script>

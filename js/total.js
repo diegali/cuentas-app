@@ -12,12 +12,18 @@ const MESES = [
 ];
 
 const anioActual = new Date().getFullYear();
+let anioSeleccionado = anioActual;
 let uid = null;
 let yaIniciado = false;
+let detenerEscuchaTarjetas = null;
+let detenerEscuchaImpserv = null;
+let detenerEscuchaIngresos = null;
 
 let totalesTarjetas = Array(12).fill(0);
 let totalesImpserv = Array(12).fill(0);
 let ingresos = Array(12).fill(0);
+
+prepararSelectorAnio();
 
 onAuthStateChanged(auth, (user) => {
     if (user && !yaIniciado) {
@@ -27,12 +33,50 @@ onAuthStateChanged(auth, (user) => {
     }
 });
 
+function prepararSelectorAnio() {
+    const selector = document.getElementById("selector-anio-total");
+    const primerAnio = anioActual - 5;
+    const ultimoAnio = anioActual + 5;
+    const opciones = document.createDocumentFragment();
+
+    for (let anio = primerAnio; anio <= ultimoAnio; anio++) {
+        const opcion = document.createElement("option");
+        opcion.value = anio;
+        opcion.textContent = anio;
+        opciones.appendChild(opcion);
+    }
+
+    selector.replaceChildren(opciones);
+    selector.value = String(anioSeleccionado);
+    selector.addEventListener("change", () => {
+        cambiarAnio(Number(selector.value));
+    });
+}
+
 function iniciarModulo() {
+    cambiarAnio(anioSeleccionado);
+}
+
+function cambiarAnio(anio) {
+    if (!Number.isInteger(anio)) return;
+    anioSeleccionado = anio;
+
+    detenerEscuchaTarjetas?.();
+    detenerEscuchaImpserv?.();
+    detenerEscuchaIngresos?.();
+
+    totalesTarjetas = Array(12).fill(0);
+    totalesImpserv = Array(12).fill(0);
+    ingresos = Array(12).fill(0);
     renderTabla();
-    escucharTarjetas();
-    escucharImpserv();
-    escucharIngresos();
-    document.getElementById("anio-total-label").textContent = anioActual;
+
+    // El selector se prepara antes de conocer el estado de sesión. Si el usuario
+    // cambia de año durante ese momento, la sesión cargará luego el año elegido.
+    if (!uid) return;
+
+    detenerEscuchaTarjetas = escucharTarjetas(anioSeleccionado);
+    detenerEscuchaImpserv = escucharImpserv(anioSeleccionado);
+    detenerEscuchaIngresos = escucharIngresos(anioSeleccionado);
 }
 
 function parsearMonto(texto) {
@@ -44,9 +88,10 @@ function parsearMonto(texto) {
     return parseFloat(entero + "." + decimal) || 0;
 }
 
-function escucharTarjetas() {
-    const q = query(collection(db, "users", uid, "tarjetas"), where("anio", "==", anioActual));
-    onSnapshot(q, (snapshot) => {
+function escucharTarjetas(anioConsulta) {
+    const q = query(collection(db, "users", uid, "tarjetas"), where("anio", "==", anioConsulta));
+    return onSnapshot(q, (snapshot) => {
+        if (anioConsulta !== anioSeleccionado) return;
         totalesTarjetas = Array(12).fill(0);
         snapshot.forEach(d => {
             const item = d.data();
@@ -56,9 +101,10 @@ function escucharTarjetas() {
     });
 }
 
-function escucharImpserv() {
-    const q = query(collection(db, "users", uid, "impuestosServicios"), where("anio", "==", anioActual));
-    onSnapshot(q, (snapshot) => {
+function escucharImpserv(anioConsulta) {
+    const q = query(collection(db, "users", uid, "impuestosServicios"), where("anio", "==", anioConsulta));
+    return onSnapshot(q, (snapshot) => {
+        if (anioConsulta !== anioSeleccionado) return;
         totalesImpserv = Array(12).fill(0);
         snapshot.forEach(d => {
             const item = d.data();
@@ -68,9 +114,10 @@ function escucharImpserv() {
     });
 }
 
-function escucharIngresos() {
-    const q = query(collection(db, "users", uid, "ingresos"), where("anio", "==", anioActual));
-    onSnapshot(q, (snapshot) => {
+function escucharIngresos(anioConsulta) {
+    const q = query(collection(db, "users", uid, "ingresos"), where("anio", "==", anioConsulta));
+    return onSnapshot(q, (snapshot) => {
+        if (anioConsulta !== anioSeleccionado) return;
         ingresos = Array(12).fill(0);
         snapshot.forEach(d => {
             const item = d.data();
@@ -87,7 +134,7 @@ function renderTabla() {
 
     for (let mes = 0; mes < 12; mes++) {
         const diferencia = ingresos[mes] - totalesTarjetas[mes] - totalesImpserv[mes];
-        const esMesActual = mes === hoy.getMonth() && anioActual === hoy.getFullYear();
+        const esMesActual = mes === hoy.getMonth() && anioSeleccionado === hoy.getFullYear();
 
         const card = document.createElement("div");
         card.className = "card-mes-total" + (esMesActual ? " mes-actual" : "");
@@ -113,9 +160,10 @@ function renderTabla() {
             e.target.select();
         });
         input.addEventListener("blur", async (e) => {
+            if (!uid) return;
             const mes = parseInt(e.target.dataset.mes);
             const valor = parsearMonto(e.target.value);
-            await setDoc(doc(db, "users", uid, "ingresos", `${mes}_${anioActual}`), { mes, anio: anioActual, monto: valor }, { merge: true });
+            await setDoc(doc(db, "users", uid, "ingresos", `${mes}_${anioSeleccionado}`), { mes, anio: anioSeleccionado, monto: valor }, { merge: true });
         });
         input.addEventListener("keydown", (e) => {
             if (e.key === "Enter") e.target.blur();

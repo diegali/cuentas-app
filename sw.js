@@ -1,4 +1,4 @@
-const CACHE_NAME = "cuentas-app-v2";
+const CACHE_NAME = "cuentas-app-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
