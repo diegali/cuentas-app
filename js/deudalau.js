@@ -1,10 +1,10 @@
 import { auth, db } from "./firebase-config.js";
-import { formatearMonto, mostrarAviso } from "./utils.js";
+import { formatearMonto, mostrarAviso, setDoc } from "./utils.js";
 import { TARJETAS } from "./utils.js";
 import { onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    collection, doc, getDoc, setDoc, getDocs, query, where, onSnapshot
+    collection, doc, getDoc, getDocs, query, where, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const hoy = new Date();

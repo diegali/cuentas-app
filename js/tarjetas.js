@@ -1,9 +1,9 @@
 import { auth, db } from "./firebase-config.js";
-import { formatearMonto, TARJETAS, obtenerHoyISO, armarIdPeriodo } from "./utils.js";
+import { formatearMonto, TARJETAS, obtenerHoyISO, armarIdPeriodo, addDoc, deleteDoc, setDoc, updateDoc } from "./utils.js";
 import { onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  collection, addDoc, deleteDoc, doc, updateDoc, setDoc, getDoc,
+  collection, doc, getDoc,
   query, where, onSnapshot, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 

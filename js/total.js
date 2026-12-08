@@ -1,9 +1,9 @@
 import { auth, db } from "./firebase-config.js";
-import { formatearMonto } from "./utils.js";
+import { formatearMonto, setDoc } from "./utils.js";
 import { onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    collection, doc, setDoc, query, where, onSnapshot
+    collection, doc, query, where, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const MESES = [

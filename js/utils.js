@@ -1,3 +1,71 @@
+import {
+    addDoc as firestoreAddDoc,
+    deleteDoc as firestoreDeleteDoc,
+    setDoc as firestoreSetDoc,
+    updateDoc as firestoreUpdateDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+let escriturasPendientes = 0;
+let huboErrorAlGuardar = false;
+let temporizadorEstado = null;
+
+function actualizarEstadoGuardado(mensaje, estado) {
+    const indicador = document.getElementById("estado-guardado");
+    if (!indicador) return;
+
+    clearTimeout(temporizadorEstado);
+    indicador.textContent = mensaje;
+    indicador.dataset.estado = estado;
+    indicador.classList.add("visible");
+}
+
+async function ejecutarConEstadoGuardado(operacion) {
+    if (escriturasPendientes === 0) huboErrorAlGuardar = false;
+    escriturasPendientes++;
+    actualizarEstadoGuardado("Guardando…", "guardando");
+
+    try {
+        return await operacion();
+    } catch (error) {
+        huboErrorAlGuardar = true;
+        console.error("No se pudo guardar en Firestore:", error);
+        throw error;
+    } finally {
+        escriturasPendientes--;
+        if (escriturasPendientes === 0) {
+            const fallo = huboErrorAlGuardar;
+            actualizarEstadoGuardado(
+                fallo ? "No se pudo guardar. Revisá tu conexión e intentá de nuevo." : "Guardado",
+                fallo ? "error" : "guardado"
+            );
+
+            temporizadorEstado = setTimeout(() => {
+                const indicador = document.getElementById("estado-guardado");
+                if (indicador && escriturasPendientes === 0) {
+                    indicador.classList.remove("visible");
+                    indicador.textContent = "";
+                }
+            }, fallo ? 8000 : 2200);
+        }
+    }
+}
+
+export function addDoc(...args) {
+    return ejecutarConEstadoGuardado(() => firestoreAddDoc(...args));
+}
+
+export function deleteDoc(...args) {
+    return ejecutarConEstadoGuardado(() => firestoreDeleteDoc(...args));
+}
+
+export function setDoc(...args) {
+    return ejecutarConEstadoGuardado(() => firestoreSetDoc(...args));
+}
+
+export function updateDoc(...args) {
+    return ejecutarConEstadoGuardado(() => firestoreUpdateDoc(...args));
+}
+
 export const TARJETAS = ["VISA HIPOTECARIO", "VISA FRANCES", "CORDOBESA", "MC MERCADO PAGO", "NARANJA X"];
 
 export function formatearMonto(valor) {

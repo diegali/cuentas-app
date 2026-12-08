@@ -1173,3 +1173,47 @@ select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+
+.estado-guardado {
+  position: fixed;
+  z-index: 10000;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border: 1px solid #555;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 10px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+  pointer-events: none;
+}
+
+.estado-guardado.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.estado-guardado[data-estado="guardando"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.estado-guardado[data-estado="guardado"] {
+  border-color: #6cbf6c;
+  color: #8bd58b;
+}
+
+.estado-guardado[data-estado="error"] {
+  border-color: var(--error);
+  color: #ff8b8b;
+}

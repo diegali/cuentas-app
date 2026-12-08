@@ -1,9 +1,9 @@
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    collection, addDoc, deleteDoc, doc, updateDoc, onSnapshot,
+    collection, doc, onSnapshot,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { formatearMonto, formatearUSD, parsearMonto } from "./utils.js";
+import { formatearMonto, formatearUSD, parsearMonto, addDoc, deleteDoc, updateDoc } from "./utils.js";
 
 let uid = null;
 let yaIniciado = false;

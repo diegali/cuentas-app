@@ -1,9 +1,9 @@
 import { auth, db } from "./firebase-config.js";
-import { TARJETAS } from "./utils.js";
+import { TARJETAS, addDoc, deleteDoc, setDoc, updateDoc } from "./utils.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { calcularTotalLauPendienteHasta } from "./deudalau.js";
 import {
-  collection, addDoc, deleteDoc, doc, updateDoc, onSnapshot, getDoc, setDoc, query, where,
+  collection, doc, onSnapshot, getDoc, query, where,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { calcularTotalVencimientosHasta } from "./vencimientos.js";
 
