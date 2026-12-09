@@ -18,7 +18,7 @@ Repo: github.com/diegali/cuentas-app (GitHub Pages, rama main, carpeta raíz)
 - `js/tarjetas.js` → Tarjetas
 - `js/extra.js` + `js/vencimientos.js` + `js/deudalau.js` → submódulos de Panel/Extra (Saldos por cuenta, Ahorro, Disponible diario, Vencimientos del mes, Debe Lau)
 - `js/total.js` → resumen anual con selector de año
-- `js/utils.js` → funciones compartidas, avisos y wrappers de escritura con estado de guardado
+- `js/utils.js` → funciones compartidas, avisos, confirmaciones modales y wrappers de escritura con estado de guardado
 - `js/pwa.js`, `manifest.webmanifest`, `sw.js`, `assets/icons/` → instalación y soporte PWA
 
 ## Funciones compartidas en `js/utils.js`
@@ -26,9 +26,12 @@ Se usa para eliminar duplicación entre módulos y centralizar operaciones comun
 - `formatearMonto(valor)` — formato común de pesos
 - `TARJETAS` — array `["VISA HIPOTECARIO", "VISA FRANCES", "CORDOBESA", "MC MERCADO PAGO", "NARANJA X"]`, centraliza nombres que antes estaban declarados en varios módulos
 - `obtenerHoyISO()` — obtiene la fecha actual como `YYYY-MM-DD`
+- `observarCambioDeDia(callback)` — detecta el cambio de fecha local al llegar medianoche o al volver a la pestaña; devuelve una función para cancelar la observación
 - `clasificarFecha(fechaISO, hoyISO)` — devuelve `"fecha-pasada"`, `"fecha-hoy"` o `""`; comparación estricta `<`, usada en impserv.js y vencimientos.js
 - `armarIdPeriodo(tarjeta, mes, anio)` — arma el id `tarjeta_mes_anio` reemplazando espacios por `_`
 - `formatearUSD()`, `parsearMonto()` y `mostrarAviso()` — formato, lectura de montos y modal de aviso compartidos
+- `confirmarAccion(opciones)` — abre el modal común de confirmación y devuelve una promesa con el resultado
+- `guardarLoteFirestore(db, operaciones)` — guarda una serie de escrituras en una única operación atómica de Firestore
 - Wrappers de `addDoc`, `deleteDoc`, `setDoc` y `updateDoc` — muestran el estado de las escrituras en Firestore; detalle en “Estados de guardado”
 
 **OJO — no todo se unificó:** `tarjetas.js` tiene su propia lógica de fecha en `actualizarEstadoPeriodo()` con comparación `<=` (no `<`), a propósito distinto de `clasificarFecha()` — no compartir esa función ahí. `deudalau.js` tiene su propio `idPeriodoLau()` (`mes_anio`, sin tarjeta) — es un formato distinto, no duplicación, no tocar.
@@ -61,7 +64,7 @@ Se usa para eliminar duplicación entre módulos y centralizar operaciones comun
 ## Módulo "Panel/Extra" (tab-extra)
 Sin selector de mes propio en ninguno de los submódulos (se sacó a propósito): `mesActual`/`anioActual` fijos en el mes de hoy. Un solo encabezado de mes arriba de todo el tab.
 
-**Saldos por cuenta** (`extra.js`): alta nombre/saldo/tipo (banco/billetera/efectivo), agrupadas en filas por tipo (Billetera→Banco→Efectivo), logo opcional por cuenta (campo texto con nombre de archivo, imagen subida a mano a `assets/logos/`, sin picker). Firestore: `users/{uid}/cuentas` → `{nombre, saldo, tipo, logo?}`. Total en variable global `totalCuentasActual`.
+**Saldos por cuenta** (`extra.js`): alta nombre/saldo/tipo (banco/billetera/efectivo), agrupadas en filas por tipo (Billetera→Banco→Efectivo), logo opcional por cuenta (campo texto con nombre de archivo, imagen subida a mano a `assets/logos/`, sin picker). Las cuentas se pueden reordenar arrastrando el control de agarre dentro de su grupo; el orden se guarda como `orden` en Firestore. Colección `users/{uid}/cuentas` → `{nombre, saldo, tipo, logo?, orden?}`. Total en variable global `totalCuentasActual`.
 
 **Ahorro a guardar** (`extra.js`): lista simple nombre+monto editable. Firestore: `users/{uid}/ahorros` → `{nombre, monto}`. Total en `totalAhorroActual`.
 
@@ -82,7 +85,7 @@ Solo el dueño lee/escribe sus propios datos, patrón `users/{userId}/{document=
 - Índice compuesto: falta cuando se combina `where` + `orderBy` en campos distintos (Firebase da el link para crearlo); solo `where` con igualdades no lo necesita
 - Callbacks de `onSnapshot` con `await` adentro deben ser `async (snapshot) => {...}`
 - Inputs de fecha necesitan `background` claro + `color-scheme: dark`
-- Botón borrar rojo se pierde sobre fila roja (`fecha-pasada`): fondo oscuro + borde blanco en ese caso
+- En escritorio, el botón de borrar usa fondo oscuro y borde blanco sobre filas rojas (`fecha-pasada`); en móvil el tacho es transparente y blanco para conservar contraste sin un bloque grande
 - Nombres de tarjetas: centralizados en `TARJETAS` (utils.js); si se agrega/renombra una tarjeta, tocarlo solo ahí
 - Cálculos que existen en dos versiones (ej. render en pantalla + función exportada para reusar) pueden desincronizarse si se cambia la fórmula en una sola — revisar ambas
 - `${variable}` escrito directo en un `.html` es texto literal, no se evalúa — solución: `<span>` vacío + `textContent` desde JS
@@ -105,15 +108,19 @@ Solo el dueño lee/escribe sus propios datos, patrón `users/{userId}/{document=
 
 **Exportar "Debe Lau" por WhatsApp:** botón `#ld-enviar-whatsapp` en `deudalau.js`. Se arma una tarjeta HTML fuera de pantalla en `app.html` y se convierte en PNG con html2canvas. En móviles usa `navigator.share({ files })`; en PC copia la imagen al portapapeles para pegarla en WhatsApp Web, con descarga PNG como alternativa. `ultimoCombinado` mantiene el arreglo compartido entre el render y la imagen, con orden alfabético en español.
 
-**Modal de aviso reusable:** se agregó `#modal-aviso` con estilos oscuros/dorados en `app.html` y `css/styles.css`. `mostrarAviso(texto)` y el listener de cierre están en `utils.js`. Actualmente se usa para los avisos del envío de "Debe Lau"; el resto de la app conserva `alert()` y `confirm()`.
+**Avisos y confirmaciones modales:** `#modal-aviso` muestra mensajes informativos mediante `mostrarAviso(texto)`. `#modal-confirmacion` y `confirmarAccion(opciones)` muestran confirmaciones con botones claros, control de foco y estilo móvil. Las eliminaciones de cuentas, ahorros, metas, consumos de tarjetas e impuestos/servicios usan este modal; también confirma la copia del mes anterior. Tocar fuera o pulsar Escape no lo cierra: solo se cierra con Cancelar o con el botón de acción. Siguen existiendo algunos `alert()` nativos para validaciones de cuotas y las instrucciones de instalación PWA.
 
 **Instalación como aplicación:** se agregó `manifest.webmanifest`, iconos PWA y etiquetas de instalación/tema en `index.html` y `app.html`. `js/pwa.js` registra el service worker al cargar la página y controla el botón “Instalar”. Usa el aviso nativo del navegador cuando está disponible, oculta el botón si la app ya está instalada y muestra instrucciones para iOS u otros navegadores cuando la instalación debe iniciarse desde el menú. `sw.js` contiene la lógica de caché. Diego administra la versión de caché y no hay que cambiarla.
 
-**Adaptación al Nubia Focus 5G:** se añadieron reglas responsive en `css/styles.css` para anchos de hasta 480 px, con ajustes compactos hasta 420 px. Se adaptaron encabezado, pestañas, formularios, controles táctiles, selectores de mes, fechas, filas de datos, cuentas y grilla anual a dos columnas. Se contemplan áreas seguras con `env(safe-area-inset-bottom)`. La adaptación visual se hizo en CSS.
+**Adaptación al Nubia Focus 5G:** se añadieron reglas responsive en `css/styles.css` para anchos de hasta 480 px, con ajustes compactos hasta 420 px. Se adaptaron encabezado, pestañas, formularios, controles táctiles, selectores de mes, fechas, filas de datos, cuentas y grilla anual a dos columnas. En Impuestos/Servicios, check, nombre y tacho quedan alineados en la cabecera; los campos de monto y fecha van debajo, con el monto Lau en una fila propia cuando existe. Los tachos móviles de cuentas, tarjetas e impuestos/servicios usan un área táctil amplia con un icono visual más discreto. Se contemplan áreas seguras con `env(safe-area-inset-bottom)`.
 
 **Selector de año en Total:** se reemplazó el rótulo del año fijo por un `<select>` generado desde `js/total.js`. Las opciones se crean en un rango de cinco años antes y después del actual. Esto corrigió el problema de que el selector aparecía sin opciones. Al cambiar de año se detienen los listeners anteriores, se reinician los datos y se vuelven a suscribir las tres fuentes. Si se cambia el año antes de que termine la autenticación, después se carga la selección vigente.
 
 **Estados de guardado de Firestore:** se agregó en `app.html` el indicador accesible `#estado-guardado` y sus estilos en `css/styles.css`. `utils.js` envuelve `addDoc`, `deleteDoc`, `setDoc` y `updateDoc`; los módulos que escriben datos usan esos wrappers. El indicador muestra “Guardando…”, “Guardado” o un error, agrupa escrituras simultáneas y se oculta después de un tiempo. Los errores se registran en consola y se vuelven a lanzar para que el flujo existente pueda manejarlos.
+
+**Reordenamiento táctil de cuentas:** cada tarjeta de cuenta tiene un control de agarre. El movimiento se maneja con Pointer Events y se puede usar con mouse o pantalla táctil. El orden solo se cambia dentro del grupo Banco, Billetera o Efectivo. Al soltar, se guarda un campo numérico `orden` en lote; el estado visual de arrastre debe limpiarse al soltar o cuando el navegador cancela el gesto.
+
+**Validación reciente:** se comprobó la sintaxis de los 13 archivos JavaScript y `git diff --check`. No se hizo una prueba conectada a Firebase ni en un teléfono físico.
 
 ## Rendimiento de Disponible diario
 Se revisó como posible refactor y se concluyó que no es urgente porque la app funciona bien. El cálculo puede repetir lecturas de Firestore al actualizarse sus fuentes. Si aparece lentitud, medir primero y considerar reutilizar en memoria los datos recibidos por snapshots. No se modificó este comportamiento.

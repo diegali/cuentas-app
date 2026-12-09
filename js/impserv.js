@@ -1,5 +1,5 @@
 import { auth, db } from "./firebase-config.js";
-import { formatearMonto, obtenerHoyISO, clasificarFecha, addDoc, deleteDoc, setDoc, updateDoc, parsearMonto, mostrarAviso } from "./utils.js";
+import { formatearMonto, obtenerHoyISO, clasificarFecha, addDoc, deleteDoc, setDoc, updateDoc, parsearMonto, mostrarAviso, confirmarAccion } from "./utils.js";
 import { onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
@@ -179,11 +179,16 @@ async function copiarMesAnterior() {
     const snap = await getDocs(q);
 
     if (snap.empty) {
-      alert("No hay ítems en el mes anterior para copiar.");
+      mostrarAviso("No hay ítems en el mes anterior para copiar.");
       return;
     }
 
-    if (!confirm(`¿Copiar ${snap.size} ítem(s) del mes anterior a ${MESES[mesDestino]} ${anioDestino}?`)) return;
+    if (!await confirmarAccion({
+      titulo: "¿Copiar el mes anterior?",
+      mensaje: `Se copiarán ${snap.size} ítem(s) a ${MESES[mesDestino]} ${anioDestino}.`,
+      textoConfirmar: "Copiar",
+      variante: "normal",
+    })) return;
 
     // Consultar el destino después de la confirmación para incluir cambios recientes.
     const qDestino = query(
@@ -265,7 +270,7 @@ function escucharDatos() {
 
 function crearItemHTML(id, item) {
   const li = document.createElement("li");
-  li.className = "item-fila" + (item.pagado ? " pagado" : "");
+  li.className = "item-fila" + (item.pagado ? " pagado" : "") + (item.montoLau ? " con-lau" : "");
 
   li.innerHTML = `
   <label class="check-pagado">
@@ -308,7 +313,11 @@ function crearItemHTML(id, item) {
   });
 
   li.querySelector(".btn-borrar").addEventListener("click", async () => {
-    if (confirm(`¿Borrar "${item.nombre}"?`)) {
+    if (await confirmarAccion({
+      titulo: "¿Eliminar este ítem?",
+      mensaje: `Se eliminará “${item.nombre}”. Esta acción no se puede deshacer.`,
+      textoConfirmar: "Eliminar",
+    })) {
       await deleteDoc(doc(db, "users", uid, "impuestosServicios", id));
     }
   });

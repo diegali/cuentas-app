@@ -224,6 +224,20 @@
       <button id="modal-aviso-cerrar" type="button">Entendido</button>
     </div>
   </div>
+  <div id="modal-confirmacion" class="modal-overlay modal-confirmacion-overlay" style="display:none;" aria-hidden="true">
+    <div class="modal-caja modal-confirmacion-caja" role="alertdialog" aria-modal="true"
+      aria-labelledby="modal-confirmacion-titulo" aria-describedby="modal-confirmacion-mensaje" tabindex="-1">
+      <div class="modal-confirmacion-encabezado">
+        <span id="modal-confirmacion-icono" class="modal-confirmacion-icono" aria-hidden="true">!</span>
+        <h2 id="modal-confirmacion-titulo">Confirmar acción</h2>
+      </div>
+      <p id="modal-confirmacion-mensaje"></p>
+      <div class="modal-confirmacion-acciones">
+        <button id="modal-confirmacion-cancelar" class="modal-confirmacion-cancelar" type="button">Cancelar</button>
+        <button id="modal-confirmacion-aceptar" class="modal-confirmacion-aceptar es-peligro" type="button">Eliminar</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script type="module" src="js/deudalau.js"></script>

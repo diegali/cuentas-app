@@ -218,6 +218,80 @@ export function mostrarAviso(texto) {
     document.getElementById("modal-aviso").style.display = "flex";
 }
 
+let cerrarConfirmacionActiva = null;
+
+export function confirmarAccion({
+    titulo = "Confirmar acción",
+    mensaje = "¿Querés continuar?",
+    textoConfirmar = "Confirmar",
+    variante = "peligro"
+} = {}) {
+    const modal = document.getElementById("modal-confirmacion");
+    const tituloModal = document.getElementById("modal-confirmacion-titulo");
+    const mensajeModal = document.getElementById("modal-confirmacion-mensaje");
+    const icono = document.getElementById("modal-confirmacion-icono");
+    const botonCancelar = document.getElementById("modal-confirmacion-cancelar");
+    const botonConfirmar = document.getElementById("modal-confirmacion-aceptar");
+
+    if (!modal || !tituloModal || !mensajeModal || !icono || !botonCancelar || !botonConfirmar) {
+        console.error("No se encontró la estructura del modal de confirmación.");
+        return Promise.resolve(false);
+    }
+
+    if (cerrarConfirmacionActiva) cerrarConfirmacionActiva(false);
+
+    tituloModal.textContent = titulo;
+    mensajeModal.textContent = mensaje;
+    botonConfirmar.textContent = textoConfirmar;
+    const esPeligrosa = variante === "peligro";
+    botonConfirmar.classList.toggle("es-peligro", esPeligrosa);
+    icono.classList.toggle("es-peligro", esPeligrosa);
+    icono.textContent = esPeligrosa ? "!" : "?";
+
+    return new Promise((resolve) => {
+        const focoAnterior = document.activeElement;
+        let finalizada = false;
+
+        const cerrar = (confirmado) => {
+            if (finalizada) return;
+            finalizada = true;
+            modal.style.display = "none";
+            modal.setAttribute("aria-hidden", "true");
+            document.body.classList.remove("modal-confirmacion-abierto");
+            document.removeEventListener("keydown", manejarTeclado);
+            botonCancelar.removeEventListener("click", cancelar);
+            botonConfirmar.removeEventListener("click", aceptar);
+            if (cerrarConfirmacionActiva === cerrar) cerrarConfirmacionActiva = null;
+            if (focoAnterior?.isConnected && typeof focoAnterior.focus === "function") {
+                focoAnterior.focus({ preventScroll: true });
+            }
+            resolve(confirmado);
+        };
+
+        const cancelar = () => cerrar(false);
+        const aceptar = () => cerrar(true);
+        const manejarTeclado = (event) => {
+            if (event.key === "Tab") {
+                event.preventDefault();
+                if (event.shiftKey) {
+                    (document.activeElement === botonCancelar ? botonConfirmar : botonCancelar).focus();
+                } else {
+                    (document.activeElement === botonConfirmar ? botonCancelar : botonConfirmar).focus();
+                }
+            }
+        };
+
+        cerrarConfirmacionActiva = cerrar;
+        botonCancelar.addEventListener("click", cancelar);
+        botonConfirmar.addEventListener("click", aceptar);
+        document.addEventListener("keydown", manejarTeclado);
+        modal.style.display = "flex";
+        modal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("modal-confirmacion-abierto");
+        botonCancelar.focus();
+    });
+}
+
 document.getElementById("modal-aviso-cerrar")?.addEventListener("click", () => {
     document.getElementById("modal-aviso").style.display = "none";
 });

@@ -3,7 +3,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/f
 import {
     collection, doc, onSnapshot,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { formatearMonto, formatearUSD, parsearMonto, addDoc, deleteDoc, updateDoc } from "./utils.js";
+import { formatearMonto, formatearUSD, parsearMonto, mostrarAviso, addDoc, deleteDoc, updateDoc, confirmarAccion } from "./utils.js";
 
 let uid = null;
 let yaIniciado = false;
@@ -25,8 +25,15 @@ async function guardarMeta(e) {
     e.preventDefault();
     const nombre = document.getElementById("meta-nombre").value.trim().toUpperCase();
     const moneda = document.getElementById("meta-moneda").value;
-    const montoPropio = parsearMonto(document.getElementById("meta-propio").value);
-    const montoLau = parsearMonto(document.getElementById("meta-lau").value);
+    const inputPropio = document.getElementById("meta-propio");
+    const inputLau = document.getElementById("meta-lau");
+    const montoPropio = parsearMonto(inputPropio.value, moneda);
+    const montoLau = parsearMonto(inputLau.value, moneda);
+
+    if (montoPropio === null || montoLau === null) {
+        mostrarAviso("Ingresá montos válidos para los aportes. Podés usar cero si no hay aporte.");
+        return;
+    }
 
     await addDoc(collection(db, "users", uid, "metasAhorro"), { nombre, moneda, montoPropio, montoLau });
     e.target.reset();
@@ -62,38 +69,76 @@ function crearItemMetaHTML(id, item) {
     const li = document.createElement("li");
     li.className = "item-fila item-meta";
 
-    li.innerHTML = `
-    <span class="item-nombre">${item.nombre} <span class="badge-moneda">${item.moneda}</span></span>
-    <span class="meta-input-group"><small>Vos</small>
-      <input type="text" inputmode="decimal" class="item-monto-input meta-propio" value="${formatoSegunMoneda(item.montoPropio, item.moneda)}">
-    </span>
-    <span class="meta-input-group"><small>Lau</small>
-      <input type="text" inputmode="decimal" class="item-monto-input meta-lau" value="${formatoSegunMoneda(item.montoLau, item.moneda)}">
-    </span>
-    <span class="meta-total">${formatoSegunMoneda(item.montoPropio + item.montoLau, item.moneda)}</span>
-    <button class="btn-borrar">🗑</button>
-  `;
+    const nombre = document.createElement("span");
+    nombre.className = "item-nombre";
+    nombre.append(document.createTextNode(`${item.nombre} `));
+    const badgeMoneda = document.createElement("span");
+    badgeMoneda.className = "badge-moneda";
+    badgeMoneda.textContent = item.moneda;
+    nombre.appendChild(badgeMoneda);
 
-    const inputPropio = li.querySelector(".meta-propio");
+    const grupoPropio = document.createElement("span");
+    grupoPropio.className = "meta-input-group";
+    const etiquetaPropio = document.createElement("small");
+    etiquetaPropio.textContent = "Vos";
+    const inputPropio = document.createElement("input");
+    inputPropio.type = "text";
+    inputPropio.inputMode = "decimal";
+    inputPropio.className = "item-monto-input meta-propio";
+    inputPropio.value = formatoSegunMoneda(item.montoPropio, item.moneda);
+    grupoPropio.append(etiquetaPropio, inputPropio);
+
+    const grupoLau = document.createElement("span");
+    grupoLau.className = "meta-input-group";
+    const etiquetaLau = document.createElement("small");
+    etiquetaLau.textContent = "Lau";
+    const inputLau = document.createElement("input");
+    inputLau.type = "text";
+    inputLau.inputMode = "decimal";
+    inputLau.className = "item-monto-input meta-lau";
+    inputLau.value = formatoSegunMoneda(item.montoLau, item.moneda);
+    grupoLau.append(etiquetaLau, inputLau);
+
+    const totalMeta = document.createElement("span");
+    totalMeta.className = "meta-total";
+    totalMeta.textContent = formatoSegunMoneda(item.montoPropio + item.montoLau, item.moneda);
+    const botonBorrar = document.createElement("button");
+    botonBorrar.className = "btn-borrar";
+    botonBorrar.textContent = "🗑";
+    li.append(nombre, grupoPropio, grupoLau, totalMeta, botonBorrar);
+
     inputPropio.addEventListener("focus", (e) => { e.target.value = item.montoPropio; e.target.select(); });
     inputPropio.addEventListener("blur", async (e) => {
-        const valor = parsearMonto(e.target.value);
+        const valor = parsearMonto(e.target.value, item.moneda);
+        if (valor === null) {
+            mostrarAviso("Ingresá un monto válido. El valor anterior se conservó.");
+            e.target.value = formatoSegunMoneda(item.montoPropio, item.moneda);
+            return;
+        }
         e.target.value = formatoSegunMoneda(valor, item.moneda);
         await updateDoc(doc(db, "users", uid, "metasAhorro", id), { montoPropio: valor });
     });
     inputPropio.addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
 
-    const inputLau = li.querySelector(".meta-lau");
     inputLau.addEventListener("focus", (e) => { e.target.value = item.montoLau; e.target.select(); });
     inputLau.addEventListener("blur", async (e) => {
-        const valor = parsearMonto(e.target.value);
+        const valor = parsearMonto(e.target.value, item.moneda);
+        if (valor === null) {
+            mostrarAviso("Ingresá un monto válido. El valor anterior se conservó.");
+            e.target.value = formatoSegunMoneda(item.montoLau, item.moneda);
+            return;
+        }
         e.target.value = formatoSegunMoneda(valor, item.moneda);
         await updateDoc(doc(db, "users", uid, "metasAhorro", id), { montoLau: valor });
     });
     inputLau.addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
 
-    li.querySelector(".btn-borrar").addEventListener("click", async () => {
-        if (confirm(`¿Borrar "${item.nombre}"?`)) {
+    botonBorrar.addEventListener("click", async () => {
+        if (await confirmarAccion({
+            titulo: "¿Eliminar meta?",
+            mensaje: `Se eliminará “${item.nombre}”. Esta acción no se puede deshacer.`,
+            textoConfirmar: "Eliminar",
+        })) {
             await deleteDoc(doc(db, "users", uid, "metasAhorro", id));
         }
     });

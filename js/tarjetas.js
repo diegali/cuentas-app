@@ -1,5 +1,5 @@
 import { auth, db } from "./firebase-config.js";
-import { formatearMonto, TARJETAS, obtenerHoyISO, armarIdPeriodo, addDoc, deleteDoc, setDoc, updateDoc } from "./utils.js";
+import { formatearMonto, TARJETAS, obtenerHoyISO, armarIdPeriodo, guardarLoteFirestore, parsearMonto, mostrarAviso, deleteDoc, setDoc, updateDoc, confirmarAccion } from "./utils.js";
 import { onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
@@ -18,6 +18,7 @@ let anioActual = hoy.getFullYear();
 let tarjetaActual = TARJETAS[0];
 
 let unsubscribe = null;
+let unsubscribePeriodo = null;
 let uid = null;
 let yaIniciado = false;
 let ultimoItemsSnapshot = [];
@@ -25,6 +26,11 @@ let comisionActual = 0;
 let ivaActual = 0;
 let selloManual = null;
 let periodoPagadoActual = false;
+let cargandoPeriodoTarjeta = false;
+let lotePendienteTarjeta = null;
+let guardandoGasto = false;
+let generacionDatosTarjeta = 0;
+let generacionPeriodoTarjeta = 0;
 
 onAuthStateChanged(auth, (user) => {
   if (user && !yaIniciado) {
@@ -39,8 +45,26 @@ function idPeriodo() {
 }
 
 function escucharFechasPeriodo() {
-  const ref = doc(db, "users", uid, "tarjetasPeriodos", idPeriodo());
-  onSnapshot(ref, (snap) => {
+  const generacion = ++generacionPeriodoTarjeta;
+  if (unsubscribePeriodo) unsubscribePeriodo();
+  const periodoId = idPeriodo();
+  cargandoPeriodoTarjeta = true;
+  periodoPagadoActual = false;
+  comisionActual = 0;
+  ivaActual = 0;
+  selloManual = null;
+  document.getElementById("tj-fecha-cierre").value = "";
+  document.getElementById("tj-fecha-vencimiento").value = "";
+  document.getElementById("tj-pagado").checked = false;
+  document.getElementById("tj-pagado-texto").textContent = "";
+  document.querySelector(".periodo-fechas").classList.remove("periodo-pagado");
+  actualizarEstadoPeriodo("", "");
+  actualizarBloqueoTarjeta();
+  renderListaYTotales();
+  const ref = doc(db, "users", uid, "tarjetasPeriodos", periodoId);
+  unsubscribePeriodo = onSnapshot(ref, (snap) => {
+    if (generacion !== generacionPeriodoTarjeta || periodoId !== idPeriodo()) return;
+    cargandoPeriodoTarjeta = false;
     const data = snap.data() || {};
     document.getElementById("tj-fecha-cierre").value = data.fechaCierre || "";
     document.getElementById("tj-fecha-vencimiento").value = data.fechaVencimiento || "";
@@ -50,17 +74,31 @@ function escucharFechasPeriodo() {
     document.getElementById("tj-pagado-texto").textContent = data.pagado ? "PAGADO" : "";
 
     periodoPagadoActual = data.pagado || false;
-    const formTarjeta = document.getElementById("form-tarjeta");
-    formTarjeta.classList.toggle("form-bloqueado", periodoPagadoActual);
-    formTarjeta.querySelectorAll("input, button").forEach(el => {
-      if (el.id !== "tj-debito-automatico") el.disabled = periodoPagadoActual;
-    });
-    document.getElementById("lista-tarjeta").classList.toggle("form-bloqueado", periodoPagadoActual);
-
     comisionActual = data.comision || 0;
     ivaActual = data.iva || 0;
     selloManual = (data.sello !== undefined && data.sello !== null) ? data.sello : null;
+    actualizarBloqueoTarjeta();
     renderListaYTotales();
+  }, (error) => {
+    if (generacion !== generacionPeriodoTarjeta || periodoId !== idPeriodo()) return;
+    console.error("No se pudo cargar el período de la tarjeta:", error);
+    cargandoPeriodoTarjeta = false;
+    periodoPagadoActual = true;
+    actualizarBloqueoTarjeta();
+    mostrarAviso("No se pudo cargar el período de la tarjeta. La edición quedó bloqueada para evitar guardar en el período equivocado.");
+  });
+}
+
+function actualizarBloqueoTarjeta() {
+  const bloquear = cargandoPeriodoTarjeta || periodoPagadoActual;
+  const formTarjeta = document.getElementById("form-tarjeta");
+  formTarjeta.classList.toggle("form-bloqueado", bloquear);
+  formTarjeta.querySelectorAll("input, button").forEach(el => {
+    el.disabled = cargandoPeriodoTarjeta || (periodoPagadoActual && el.id !== "tj-debito-automatico");
+  });
+  document.getElementById("lista-tarjeta").classList.toggle("form-bloqueado", bloquear);
+  ["tj-fecha-cierre", "tj-fecha-vencimiento", "tj-pagado"].forEach(id => {
+    document.getElementById(id).disabled = cargandoPeriodoTarjeta;
   });
 }
 
@@ -133,17 +171,55 @@ function actualizarLabelMes() {
 
 async function guardarGasto(e) {
   e.preventDefault();
-  if (periodoPagadoActual) return;
-  const descripcion = document.getElementById("tj-descripcion").value.trim().toUpperCase();
-  const monto = parseFloat(document.getElementById("tj-monto").value);
-  const cuotaActual = parseInt(document.getElementById("tj-cuota-actual").value) || null;
-  const cuotaTotal = parseInt(document.getElementById("tj-cuota-total").value) || null;
-  const montoLau = parseFloat(document.getElementById("tj-monto-lau").value) || 0;
-  const debitoAutomatico = document.getElementById("tj-debito-automatico").checked;
+  if (cargandoPeriodoTarjeta || periodoPagadoActual || guardandoGasto) return;
 
-  let mes = mesActual;
-  let anio = anioActual;
-  let cuota = cuotaActual;
+  const tarjetaGuardada = tarjetaActual;
+  const mesGuardado = mesActual;
+  const anioGuardado = anioActual;
+  const formulario = e.currentTarget;
+  const camposIniciales = {
+    descripcion: document.getElementById("tj-descripcion").value,
+    monto: document.getElementById("tj-monto").value,
+    cuotaActual: document.getElementById("tj-cuota-actual").value.trim(),
+    cuotaTotal: document.getElementById("tj-cuota-total").value.trim(),
+    montoLau: document.getElementById("tj-monto-lau").value,
+    debitoAutomatico: document.getElementById("tj-debito-automatico").checked
+  };
+  const descripcion = camposIniciales.descripcion.trim().toUpperCase();
+  const montoInput = document.getElementById("tj-monto");
+  const montoLauInput = document.getElementById("tj-monto-lau");
+  const monto = Number(camposIniciales.monto);
+  if (montoInput.validity.badInput || camposIniciales.monto.trim() === "" || !Number.isFinite(monto)) {
+    mostrarAviso("Ingresá un monto válido para el gasto.");
+    return;
+  }
+  if (montoLauInput.validity.badInput) {
+    mostrarAviso("Revisá el monto de Lau; no se guardó el gasto.");
+    return;
+  }
+  const montoLau = camposIniciales.montoLau.trim() === "" ? 0 : Number(camposIniciales.montoLau);
+  if (!Number.isFinite(montoLau)) {
+    mostrarAviso("El monto de Lau no es válido; no se guardó el gasto.");
+    return;
+  }
+  const debitoAutomatico = camposIniciales.debitoAutomatico;
+
+  let cuotaActual = null;
+  let cuotaTotal = null;
+  const ingresoCuotaActual = camposIniciales.cuotaActual !== "";
+  const ingresoCuotaTotal = camposIniciales.cuotaTotal !== "";
+  if (ingresoCuotaActual || ingresoCuotaTotal) {
+    const actual = Number(camposIniciales.cuotaActual);
+    const total = Number(camposIniciales.cuotaTotal);
+    if (!ingresoCuotaActual || !ingresoCuotaTotal ||
+        !Number.isSafeInteger(actual) || !Number.isSafeInteger(total) ||
+        actual < 1 || total < 1 || actual > total) {
+      alert("Ingresá una cuota actual y una cuota total válidas; ambas deben ser enteros positivos y la actual no puede superar el total.");
+      return;
+    }
+    cuotaActual = actual;
+    cuotaTotal = total;
+  }
 
   const MESES_DEBITO_AUTOMATICO = 24; // cuántos meses adelante generar
 
@@ -153,39 +229,99 @@ async function guardarGasto(e) {
       ? (cuotaTotal - cuotaActual + 1)
       : 1;
 
-  for (let i = 0; i < cantidadAGenerar; i++) {
-    await addDoc(collection(db, "users", uid, "tarjetas"), {
-      tarjeta: tarjetaActual,
-      descripcion,
-      monto,
-      montoLau,
-      cuotaActual: cuota,
-      cuotaTotal,
-      mes,
-      anio,
-      debitoAutomatico
-    });
-
-    mes++;
-    if (mes > 11) { mes = 0; anio++; }
-    if (cuota) cuota++;
+  if (!Number.isInteger(cantidadAGenerar) || cantidadAGenerar < 1 || cantidadAGenerar > 500) {
+    alert("La serie debe generar entre 1 y 500 movimientos para poder guardarse en un único lote.");
+    return;
   }
 
-  e.target.reset();
+  const firma = JSON.stringify({
+    tarjeta: tarjetaGuardada,
+    mes: mesGuardado,
+    anio: anioGuardado,
+    descripcion,
+    monto,
+    cuotaActual,
+    cuotaTotal,
+    montoLau,
+    debitoAutomatico
+  });
+
+  if (!lotePendienteTarjeta || lotePendienteTarjeta.firma !== firma) {
+    const operaciones = [];
+    const coleccionTarjetas = collection(db, "users", uid, "tarjetas");
+    let mes = mesGuardado;
+    let anio = anioGuardado;
+    let cuota = cuotaActual;
+
+    for (let i = 0; i < cantidadAGenerar; i++) {
+      operaciones.push({
+        ref: doc(coleccionTarjetas),
+        data: {
+          tarjeta: tarjetaGuardada,
+          descripcion,
+          monto,
+          montoLau,
+          cuotaActual: cuota,
+          cuotaTotal,
+          mes,
+          anio,
+          debitoAutomatico
+        }
+      });
+
+      mes++;
+      if (mes > 11) { mes = 0; anio++; }
+      if (cuota) cuota++;
+    }
+    lotePendienteTarjeta = { firma, operaciones };
+  }
+
+  const loteAEnviar = lotePendienteTarjeta;
+  guardandoGasto = true;
+  try {
+    await guardarLoteFirestore(db, loteAEnviar.operaciones);
+    if (lotePendienteTarjeta === loteAEnviar) lotePendienteTarjeta = null;
+
+    const camposActuales = {
+      descripcion: document.getElementById("tj-descripcion").value,
+      monto: document.getElementById("tj-monto").value,
+      cuotaActual: document.getElementById("tj-cuota-actual").value.trim(),
+      cuotaTotal: document.getElementById("tj-cuota-total").value.trim(),
+      montoLau: document.getElementById("tj-monto-lau").value,
+      debitoAutomatico: document.getElementById("tj-debito-automatico").checked
+    };
+    if (tarjetaActual === tarjetaGuardada && mesActual === mesGuardado && anioActual === anioGuardado &&
+        JSON.stringify(camposActuales) === JSON.stringify(camposIniciales)) {
+      formulario.reset();
+    }
+  } catch {
+    // El wrapper ya informa el fallo; conservar el formulario y los IDs permite reintentar el mismo lote.
+  } finally {
+    guardandoGasto = false;
+  }
 }
 
 function escucharDatos() {
+  const generacion = ++generacionDatosTarjeta;
   if (unsubscribe) unsubscribe();
+
+  ultimoItemsSnapshot = [];
+  renderListaYTotales();
+
+  const tarjetaConsulta = tarjetaActual;
+  const mesConsulta = mesActual;
+  const anioConsulta = anioActual;
 
   const q = query(
     collection(db, "users", uid, "tarjetas"),
-    where("tarjeta", "==", tarjetaActual),
-    where("mes", "==", mesActual),
-    where("anio", "==", anioActual),
+    where("tarjeta", "==", tarjetaConsulta),
+    where("mes", "==", mesConsulta),
+    where("anio", "==", anioConsulta),
     orderBy("descripcion")
   );
 
   unsubscribe = onSnapshot(q, (snapshot) => {
+    if (generacion !== generacionDatosTarjeta) return;
     ultimoItemsSnapshot = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
     renderListaYTotales();
   });
@@ -252,15 +388,12 @@ function crearItemHTML(id, item) {
       e.target.select();
     });
     input.addEventListener("blur", async (e) => {
-      let texto = e.target.value.replace(/[^0-9.,]/g, "");
-      const ultimoSeparador = Math.max(texto.lastIndexOf(","), texto.lastIndexOf("."));
-      let valor;
-      if (ultimoSeparador === -1) {
-        valor = parseFloat(texto) || 0;
-      } else {
-        const entero = texto.slice(0, ultimoSeparador).replace(/[.,]/g, "");
-        const decimal = texto.slice(ultimoSeparador + 1);
-        valor = parseFloat(entero + "." + decimal) || 0;
+      const texto = e.target.value.trim();
+      const valor = texto === "" ? 0 : parsearMonto(texto);
+      if (valor === null) {
+        e.target.value = formatearMonto(item[campo] || 0);
+        mostrarAviso("El monto no tiene un formato válido; no se guardaron cambios.");
+        return;
       }
       e.target.value = formatearMonto(valor);
       await updateDoc(doc(db, "users", uid, "tarjetas", id), { [campo]: valor });
@@ -276,7 +409,11 @@ function crearItemHTML(id, item) {
   if (inputLauExistente) manejarMonto(inputLauExistente, "montoLau");
 
   li.querySelector(".btn-borrar").addEventListener("click", async () => {
-    if (confirm(`¿Borrar "${item.descripcion}"?`)) {
+    if (await confirmarAccion({
+      titulo: "¿Eliminar consumo?",
+      mensaje: `Se eliminará “${item.descripcion}”. Esta acción no se puede deshacer.`,
+      textoConfirmar: "Eliminar",
+    })) {
       await deleteDoc(doc(db, "users", uid, "tarjetas", id));
     }
   });
