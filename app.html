@@ -23,6 +23,11 @@
     <header class="app-header">
       <h1>💰 Mis Cuentas</h1>
       <div class="header-acciones">
+        <label class="theme-switch" title="Alternar entre modo claro y oscuro">
+          <input class="theme-switch__input" type="checkbox" aria-label="Modo oscuro">
+          <span class="theme-switch__track" aria-hidden="true"><span></span></span>
+          <span class="theme-switch__text">Oscuro</span>
+        </label>
         <div class="campanita-wrap">
           <button id="btn-campanita" class="btn-campanita" type="button">
             🔔<span id="campanita-badge" class="campanita-badge" style="display:none;">0</span>
@@ -123,7 +128,9 @@
       </div>
     </section>
     <section id="tab-extra" class="tab-content active" role="tabpanel" aria-labelledby="tab-btn-extra" tabindex="0">
-      <div class="mes-extra-header">📅 <span id="mes-extra-label"></span></div>
+      <div class="dashboard-topline">
+        <div class="mes-extra-header">📅 <span id="mes-extra-label"></span></div>
+      </div>
       <section class="bloque-disponible-destacado">
         <h3 class="subtitulo-extra">Disponible diario</h3>
         <div class="disponible-diario-form">
@@ -135,73 +142,93 @@
           <p>Disponible por día: <span id="disponible-diario">$0</span></p>
         </div>
       </section>
-      <hr class="separador-extra">
-      <h3 class="subtitulo-extra">Saldos por cuenta</h3>
-      <form id="form-cuenta" class="form-item">
-        <input type="text" id="cuenta-nombre" placeholder="Nombre" required>
-        <input type="text" inputmode="decimal" id="cuenta-saldo" placeholder="Saldo" required>
-        <select id="cuenta-tipo">
-          <option value="banco">Banco</option>
-          <option value="billetera">Billetera</option>
-          <option value="efectivo">Efectivo</option>
-        </select>
-        <input type="text" id="cuenta-logo" placeholder="Logo (ej: bancon.png)">
-        <button type="submit">Agregar</button>
-      </form>
-      <div id="lista-cuentas"></div>
-      <div class="total-mes">
-        Total disponible: <span id="total-cuentas">$0</span>
-      </div>
-      <hr class="separador-extra">
-      <h3 class="subtitulo-extra">Guardar</h3>
-      <form id="form-ahorro" class="form-item">
-        <input type="text" id="ahorro-nombre" placeholder="Nombre / motivo" required>
-        <input type="text" inputmode="decimal" id="ahorro-monto" placeholder="Monto" required>
-        <button type="submit">Agregar</button>
-      </form>
-      <ul id="lista-ahorro" class="lista-items"></ul>
-      <div class="total-mes">
-        Total a guardar: <span id="total-ahorro">$0</span>
-      </div>
-      <hr class="separador-extra">
-      <h3 class="subtitulo-extra">Metas de ahorro</h3>
-      <form id="form-meta" class="form-item">
-        <input type="text" id="meta-nombre" placeholder="Nombre / motivo" required>
-        <select id="meta-moneda">
-          <option value="ARS">Pesos</option>
-          <option value="USD">Dólares</option>
-        </select>
-        <input type="text" inputmode="decimal" id="meta-propio" placeholder="Tu aporte" required>
-        <input type="text" inputmode="decimal" id="meta-lau" placeholder="Aporte Lau" required>
-        <button type="submit">Agregar</button>
-      </form>
-      <ul id="lista-metas" class="lista-items"></ul>
-      <div class="total-mes">
-        Total en pesos: <span id="total-metas-ars">$0</span><br>
-        Total en dólares: <span id="total-metas-usd">US$ 0</span>
-      </div>
-      <hr class="separador-extra">
-      <section class="bloque-vencimientos">
-        <h3>Vencimientos del mes</h3><br>
-        <ul id="lista-vencimientos" class="lista-items"></ul>
-        <div class="total-mes">
-          Total vencimientos: <span id="total-vencimientos">$0</span>
-        </div>
-      </section>
-      <section class="bloque-lau">
-        <div class="titulo-con-check">
-          <div class="titulo-con-check">
-            <h3>Debe Lau <label class="check-periodo-pagado"><input type="checkbox" id="ld-pagado"><span
-                  id="ld-pagado-texto">Pagado</span></label></h3><br>
-            <button type="button" id="ld-ver-siguiente" class="btn-ver-siguiente">Ver mes que viene ▶</button>
-            <button type="button" id="ld-enviar-whatsapp" class="btn-ver-siguiente">📤 Enviar por WhatsApp</button>
-          </div>
-          <hr class="separador-extra">
-          <ul id="lista-lau"></ul>
+      <div class="dashboard-primary-grid">
+        <section class="dashboard-card dashboard-accounts">
+          <h3 class="subtitulo-extra">Saldos por cuenta</h3>
+          <details class="dashboard-add-details">
+            <summary>Agregar cuenta</summary>
+            <form id="form-cuenta" class="form-item">
+              <input type="text" id="cuenta-nombre" placeholder="Nombre" required>
+              <input type="text" inputmode="decimal" id="cuenta-saldo" placeholder="Saldo" required>
+              <select id="cuenta-tipo">
+                <option value="banco">Banco</option>
+                <option value="billetera">Billetera</option>
+                <option value="efectivo">Efectivo</option>
+              </select>
+              <input type="text" id="cuenta-logo" placeholder="Logo (ej: bancon.png)">
+              <button type="submit">Agregar</button>
+            </form>
+          </details>
+          <div id="lista-cuentas"></div>
           <div class="total-mes">
-            Pendiente: <span id="total-lau-pendiente">$0,00</span>
+            Total disponible: <span id="total-cuentas">$0</span>
           </div>
-          <hr class="separador-extra">
+        </section>
+        <section class="dashboard-card dashboard-timeline">
+          <section class="bloque-vencimientos">
+            <h3>Vencimientos del mes</h3>
+            <ul id="lista-vencimientos" class="lista-items"></ul>
+            <div class="total-mes">
+              Total vencimientos: <span id="total-vencimientos">$0</span>
+            </div>
+          </section>
+        </section>
+      </div>
+      <div class="dashboard-secondary-grid">
+        <section class="dashboard-card dashboard-savings">
+          <h3 class="subtitulo-extra">Guardar</h3>
+          <details class="dashboard-add-details">
+            <summary>Agregar para el mes siguiente</summary>
+            <form id="form-ahorro" class="form-item">
+              <input type="text" id="ahorro-nombre" placeholder="Nombre / motivo" required>
+              <input type="text" inputmode="decimal" id="ahorro-monto" placeholder="Monto" required>
+              <button type="submit">Agregar</button>
+            </form>
+          </details>
+          <ul id="lista-ahorro" class="lista-items"></ul>
+          <div class="total-mes">
+            Total a guardar: <span id="total-ahorro">$0</span>
+          </div>
+        </section>
+        <section class="dashboard-card dashboard-goals">
+          <h3 class="subtitulo-extra">Ahorros</h3>
+          <details class="dashboard-add-details">
+            <summary>Crear meta</summary>
+            <form id="form-meta" class="form-item">
+              <input type="text" id="meta-nombre" placeholder="Nombre / motivo" required>
+              <select id="meta-moneda">
+                <option value="ARS">Pesos</option>
+                <option value="USD">Dólares</option>
+              </select>
+              <input type="text" inputmode="decimal" id="meta-propio" placeholder="Tu aporte" required>
+              <input type="text" inputmode="decimal" id="meta-lau" placeholder="Aporte Lau" required>
+              <button type="submit">Agregar</button>
+            </form>
+          </details>
+          <ul id="lista-metas" class="lista-items"></ul>
+          <div class="total-mes">
+            Total en pesos: <span id="total-metas-ars">$0</span><br>
+            Total en dólares: <span id="total-metas-usd">US$ 0</span>
+          </div>
+        </section>
+      </div>
+      <section class="dashboard-card dashboard-lau-card">
+        <section class="bloque-lau">
+          <div class="titulo-con-check">
+            <div class="titulo-con-check">
+              <h3>Debe Lau <label class="check-periodo-pagado"><input type="checkbox" id="ld-pagado"><span
+                    id="ld-pagado-texto">Pagado</span></label></h3>
+              <button type="button" id="ld-ver-siguiente" class="btn-ver-siguiente">Ver mes que viene ▶</button>
+              <button type="button" id="ld-enviar-whatsapp" class="btn-ver-siguiente">📤 Enviar por WhatsApp</button>
+            </div>
+            <hr class="separador-extra">
+            <ul id="lista-lau"></ul>
+            <div class="total-mes">
+              Pendiente: <span id="total-lau-pendiente">$0,00</span>
+            </div>
+            <hr class="separador-extra">
+          </div>
+        </section>
       </section>
     </section>
 
