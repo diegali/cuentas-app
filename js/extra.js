@@ -1,5 +1,5 @@
 import { auth, db } from "./firebase-config.js";
-import { TARJETAS, addDoc, deleteDoc, setDoc, updateDoc } from "./utils.js";
+import { TARJETAS, addDoc, deleteDoc, setDoc, updateDoc, parsearMonto, mostrarAviso, observarCambioDeDia } from "./utils.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { calcularTotalLauPendienteHasta } from "./deudalau.js";
 import {
@@ -17,6 +17,9 @@ let uid = null;
 let totalCuentasActual = 0;
 let totalAhorroActual = 0;
 let yaIniciado = false;
+let unsubscribesMensuales = [];
+let generacionEscuchasMensuales = 0;
+let generacionDisponibleDiario = 0;
 
 onAuthStateChanged(auth, (user) => {
   if (user && !yaIniciado) {
@@ -30,52 +33,61 @@ function iniciarModulo() {
   escucharCuentas();
   escucharAhorro();
   escucharDiaCobro();
-  const hoy = new Date();
-
-  onSnapshot(
-    doc(db, "users", uid, "lauPeriodos", `${hoy.getMonth()}_${hoy.getFullYear()}`),
-    () => calcularDisponibleDiario()
-  );
-
-  onSnapshot(
-    query(
-      collection(db, "users", uid, "impuestosServicios"),
-      where("mes", "==", hoy.getMonth()),
-      where("anio", "==", hoy.getFullYear())
-    ),
-    () => calcularDisponibleDiario()
-  );
-
-  onSnapshot(
-    query(
-      collection(db, "users", uid, "tarjetas"),
-      where("mes", "==", hoy.getMonth()),
-      where("anio", "==", hoy.getFullYear())
-    ),
-    () => calcularDisponibleDiario()
-  );
-
-  TARJETAS.forEach(tarjeta => {
-    const idPeriodo = `${tarjeta.replace(/\s+/g, "_")}_${hoy.getMonth()}_${hoy.getFullYear()}`;
-    onSnapshot(
-      doc(db, "users", uid, "tarjetasPeriodos", idPeriodo),
-      () => calcularDisponibleDiario()
-    );
+  actualizarPeriodoMensual();
+  observarCambioDeDia(() => {
+    actualizarPeriodoMensual();
+    calcularDisponibleDiario();
   });
-
-  document.getElementById("mes-extra-label").textContent = `${MESES[hoy.getMonth()]} ${hoy.getFullYear()}`;
   document.getElementById("form-cuenta").addEventListener("submit", guardarCuenta);
   document.getElementById("form-ahorro").addEventListener("submit", guardarAhorro);
   document.getElementById("dia-cobro").addEventListener("change", guardarDiaCobro);
 }
 
-function parsearMonto(texto) {
-  texto = texto.replace(/[^0-9.,]/g, "");
-  const ultimoSeparador = Math.max(texto.lastIndexOf(","), texto.lastIndexOf("."));
-  if (ultimoSeparador === -1) return parseFloat(texto) || 0;
-  const entero = texto.slice(0, ultimoSeparador).replace(/[.,]/g, "");
-  const decimal = texto.slice(ultimoSeparador + 1);
-  return parseFloat(entero + "." + decimal) || 0;
+function actualizarPeriodoMensual() {
+  generacionEscuchasMensuales++;
+  const generacion = generacionEscuchasMensuales;
+  unsubscribesMensuales.forEach(unsubscribe => unsubscribe());
+  unsubscribesMensuales = [];
+
+  const hoy = new Date();
+  const mes = hoy.getMonth();
+  const anio = hoy.getFullYear();
+  document.getElementById("mes-extra-label").textContent = `${MESES[mes]} ${anio}`;
+
+  const alCambiarFuente = () => {
+    if (generacion === generacionEscuchasMensuales) calcularDisponibleDiario();
+  };
+
+  unsubscribesMensuales.push(onSnapshot(
+    doc(db, "users", uid, "lauPeriodos", `${mes}_${anio}`),
+    alCambiarFuente
+  ));
+
+  unsubscribesMensuales.push(onSnapshot(
+    query(
+      collection(db, "users", uid, "impuestosServicios"),
+      where("mes", "==", mes),
+      where("anio", "==", anio)
+    ),
+    alCambiarFuente
+  ));
+
+  unsubscribesMensuales.push(onSnapshot(
+    query(
+      collection(db, "users", uid, "tarjetas"),
+      where("mes", "==", mes),
+      where("anio", "==", anio)
+    ),
+    alCambiarFuente
+  ));
+
+  TARJETAS.forEach(tarjeta => {
+    const idPeriodo = `${tarjeta.replace(/\s+/g, "_")}_${mes}_${anio}`;
+    unsubscribesMensuales.push(onSnapshot(
+      doc(db, "users", uid, "tarjetasPeriodos", idPeriodo),
+      alCambiarFuente
+    ));
+  });
 }
 
 function formatearMonto(valor) {
@@ -86,6 +98,10 @@ async function guardarCuenta(e) {
   e.preventDefault();
   const nombre = document.getElementById("cuenta-nombre").value.trim().toUpperCase();
   const saldo = parsearMonto(document.getElementById("cuenta-saldo").value);
+  if (saldo === null) {
+    mostrarAviso("Ingresá un saldo válido antes de guardar la cuenta.");
+    return;
+  }
   const tipo = document.getElementById("cuenta-tipo").value;
   const logo = document.getElementById("cuenta-logo").value.trim();
   await addDoc(collection(db, "users", uid, "cuentas"), { nombre, saldo, tipo, logo });
@@ -152,7 +168,13 @@ function crearItemHTML(id, item) {
     e.target.select();
   });
   inputSaldo.addEventListener("blur", async (e) => {
-    const valor = parsearMonto(e.target.value);
+    const texto = e.target.value.trim();
+    const valor = texto === "" ? 0 : parsearMonto(texto);
+    if (valor === null) {
+      e.target.value = formatearMonto(item.saldo);
+      mostrarAviso("El saldo no tiene un formato válido; no se guardaron cambios.");
+      return;
+    }
     e.target.value = formatearMonto(valor);
     await updateDoc(doc(db, "users", uid, "cuentas", id), { saldo: valor });
   });
@@ -173,6 +195,10 @@ async function guardarAhorro(e) {
   e.preventDefault();
   const nombre = document.getElementById("ahorro-nombre").value.trim().toUpperCase();
   const monto = parsearMonto(document.getElementById("ahorro-monto").value);
+  if (monto === null) {
+    mostrarAviso("Ingresá un monto válido antes de guardar el ahorro.");
+    return;
+  }
 
   await addDoc(collection(db, "users", uid, "ahorros"), { nombre, monto });
   e.target.reset();
@@ -214,7 +240,13 @@ function crearItemAhorroHTML(id, item) {
     e.target.select();
   });
   inputMonto.addEventListener("blur", async (e) => {
-    const valor = parsearMonto(e.target.value);
+    const texto = e.target.value.trim();
+    const valor = texto === "" ? 0 : parsearMonto(texto);
+    if (valor === null) {
+      e.target.value = formatearMonto(item.monto);
+      mostrarAviso("El monto no tiene un formato válido; no se guardaron cambios.");
+      return;
+    }
     e.target.value = formatearMonto(valor);
     await updateDoc(doc(db, "users", uid, "ahorros", id), { monto: valor });
   });
@@ -241,26 +273,33 @@ async function escucharDiaCobro() {
 }
 
 async function guardarDiaCobro(e) {
+  calcularDisponibleDiario();
   await setDoc(doc(db, "users", uid, "config", "diaCobro"), { fecha: e.target.value }, { merge: true });
 }
 
 async function calcularDisponibleDiario() {
+  const generacion = ++generacionDisponibleDiario;
   const fechaCobro = document.getElementById("dia-cobro").value;
   const spanDias = document.getElementById("dias-restantes");
   const spanDisponible = document.getElementById("disponible-diario");
   if (!fechaCobro) {
-    spanDias.textContent = "-";
-    spanDisponible.textContent = "$0";
+    if (generacion === generacionDisponibleDiario) {
+      spanDias.textContent = "-";
+      spanDisponible.textContent = "$0";
+    }
     return;
   }
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
   const cobro = new Date(fechaCobro + "T00:00:00");
   const dias = Math.max(1, Math.ceil((cobro - hoy) / (1000 * 60 * 60 * 24)));
-  spanDias.textContent = dias;
+  const [totalVencimientos, totalLau] = await Promise.all([
+    calcularTotalVencimientosHasta(uid, fechaCobro),
+    calcularTotalLauPendienteHasta(uid, fechaCobro)
+  ]);
+  if (generacion !== generacionDisponibleDiario) return;
 
-  const totalVencimientos = await calcularTotalVencimientosHasta(uid, fechaCobro);
-  const totalLau = await calcularTotalLauPendienteHasta(uid, fechaCobro);
   const disponible = (totalCuentasActual - totalAhorroActual - totalVencimientos + totalLau) / dias;
+  spanDias.textContent = dias;
   spanDisponible.textContent = formatearMonto(disponible);
 }

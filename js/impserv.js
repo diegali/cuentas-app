@@ -1,5 +1,5 @@
 import { auth, db } from "./firebase-config.js";
-import { formatearMonto, obtenerHoyISO, clasificarFecha, addDoc, deleteDoc, setDoc, updateDoc } from "./utils.js";
+import { formatearMonto, obtenerHoyISO, clasificarFecha, addDoc, deleteDoc, setDoc, updateDoc, parsearMonto, mostrarAviso } from "./utils.js";
 import { onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
@@ -25,9 +25,13 @@ let anioActual = hoy.getFullYear();
 
 let unsubscribe = null;
 let uid = null;
+let copiandoMesAnterior = false;
+let yaIniciado = false;
+let generacionEscucha = 0;
 
 onAuthStateChanged(auth, (user) => {
-  if (user) {
+  if (user && !yaIniciado) {
+    yaIniciado = true;
     uid = user.uid;
     iniciarModulo();
   }
@@ -120,9 +124,23 @@ function renderBotonesRapidos() {
 async function guardarItem(e) {
   e.preventDefault();
   const nombre = document.getElementById("is-nombre").value.trim().toUpperCase();
-  const monto = parseFloat(document.getElementById("is-monto").value);
+  const montoInput = document.getElementById("is-monto");
+  const montoLauInput = document.getElementById("is-monto-lau");
+  const monto = parsearMonto(montoInput.value);
   const vencimiento = document.getElementById("is-vencimiento").value;
-  const montoLau = parseFloat(document.getElementById("is-monto-lau").value) || 0;
+  if (montoInput.validity.badInput || monto === null) {
+    mostrarAviso("Ingresá un monto válido para el impuesto o servicio.");
+    return;
+  }
+  if (montoLauInput.validity.badInput) {
+    mostrarAviso("Revisá el monto de Lau; no se guardó el ítem.");
+    return;
+  }
+  const montoLau = montoLauInput.value.trim() === "" ? 0 : parsearMonto(montoLauInput.value);
+  if (montoLau === null) {
+    mostrarAviso("El monto de Lau no es válido; no se guardó el ítem.");
+    return;
+  }
 
   await addDoc(collection(db, "users", uid, "impuestosServicios"), {
     nombre,
@@ -138,49 +156,93 @@ async function guardarItem(e) {
 }
 
 async function copiarMesAnterior() {
-  let mesAnt = mesActual - 1;
-  let anioAnt = anioActual;
-  if (mesAnt < 0) { mesAnt = 11; anioAnt--; }
+  if (copiandoMesAnterior) return;
 
-  const q = query(
-    collection(db, "users", uid, "impuestosServicios"),
-    where("mes", "==", mesAnt),
-    where("anio", "==", anioAnt)
-  );
-  const snap = await getDocs(q);
+  const mesDestino = mesActual;
+  const anioDestino = anioActual;
+  const uidDestino = uid;
+  let mesFuente = mesDestino - 1;
+  let anioFuente = anioDestino;
+  if (mesFuente < 0) { mesFuente = 11; anioFuente--; }
 
-  if (snap.empty) {
-    alert("No hay ítems en el mes anterior para copiar.");
-    return;
-  }
+  const botonCopiar = document.getElementById("copiar-mes-anterior");
+  copiandoMesAnterior = true;
+  botonCopiar.disabled = true;
 
-  if (!confirm(`¿Copiar ${snap.size} ítem(s) del mes anterior a ${MESES[mesActual]} ${anioActual}?`)) return;
+  try {
+    const coleccion = collection(db, "users", uidDestino, "impuestosServicios");
+    const q = query(
+      coleccion,
+      where("mes", "==", mesFuente),
+      where("anio", "==", anioFuente)
+    );
+    const snap = await getDocs(q);
 
-  for (const docSnap of snap.docs) {
-    const item = docSnap.data();
-    await addDoc(collection(db, "users", uid, "impuestosServicios"), {
-      nombre: item.nombre,
-      monto: item.monto,
-      montoLau: item.montoLau || 0,
-      vencimiento: "",
-      mes: mesActual,
-      anio: anioActual,
-      pagado: false
-    });
+    if (snap.empty) {
+      alert("No hay ítems en el mes anterior para copiar.");
+      return;
+    }
+
+    if (!confirm(`¿Copiar ${snap.size} ítem(s) del mes anterior a ${MESES[mesDestino]} ${anioDestino}?`)) return;
+
+    // Consultar el destino después de la confirmación para incluir cambios recientes.
+    const qDestino = query(
+      coleccion,
+      where("mes", "==", mesDestino),
+      where("anio", "==", anioDestino)
+    );
+    const snapDestino = await getDocs(qDestino);
+    const claveItem = (item) => JSON.stringify([
+      String(item.nombre ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toUpperCase(),
+      Number(item.monto),
+      Number(item.montoLau || 0)
+    ]);
+    const existentes = new Set();
+    snapDestino.forEach((docSnap) => existentes.add(claveItem(docSnap.data())));
+
+    for (const docSnap of snap.docs) {
+      const item = docSnap.data();
+      const clave = claveItem(item);
+      if (existentes.has(clave)) continue;
+
+      await addDoc(coleccion, {
+        nombre: item.nombre,
+        monto: item.monto,
+        montoLau: item.montoLau || 0,
+        vencimiento: "",
+        mes: mesDestino,
+        anio: anioDestino,
+        pagado: false
+      });
+      // Mantener el conjunto actualizado también durante esta ejecución parcial.
+      existentes.add(clave);
+    }
+  } finally {
+    copiandoMesAnterior = false;
+    botonCopiar.disabled = false;
   }
 }
 
 function escucharDatos() {
+  const generacion = ++generacionEscucha;
+  const mesConsulta = mesActual;
+  const anioConsulta = anioActual;
   if (unsubscribe) unsubscribe(); // dejar de escuchar el mes anterior
 
   const q = query(
     collection(db, "users", uid, "impuestosServicios"),
-    where("mes", "==", mesActual),
-    where("anio", "==", anioActual),
+    where("mes", "==", mesConsulta),
+    where("anio", "==", anioConsulta),
     orderBy("vencimiento")
   );
 
   unsubscribe = onSnapshot(q, (snapshot) => {
+    if (generacion !== generacionEscucha) return;
     const lista = document.getElementById("lista-impserv");
     lista.innerHTML = "";
     let total = 0;
@@ -209,12 +271,14 @@ function crearItemHTML(id, item) {
   <label class="check-pagado">
     <input type="checkbox" ${item.pagado ? "checked" : ""}>
   </label>
-  <span class="item-nombre">${item.nombre}</span>
+  <span class="item-nombre"></span>
   <input type="text" inputmode="decimal" class="item-monto-input" value="${formatearMonto(item.monto)}">
   <input type="date" class="item-fecha-input" value="${item.vencimiento || ""}">
   ${item.montoLau ? `<input type="text" inputmode="decimal" class="item-lau-input" placeholder="Lau" value="${formatearMonto(item.montoLau)}">` : ""}
   <button class="btn-borrar">🗑</button>
   `;
+
+  li.querySelector(".item-nombre").textContent = item.nombre ?? "";
 
   const inputMonto = li.querySelector(".item-monto-input");
 
@@ -224,15 +288,12 @@ function crearItemHTML(id, item) {
   });
 
   inputMonto.addEventListener("blur", async (e) => {
-    let texto = e.target.value.replace(/[^0-9.,]/g, "");
-    const ultimoSeparador = Math.max(texto.lastIndexOf(","), texto.lastIndexOf("."));
-    let valor;
-    if (ultimoSeparador === -1) {
-      valor = parseFloat(texto) || 0;
-    } else {
-      const entero = texto.slice(0, ultimoSeparador).replace(/[.,]/g, "");
-      const decimal = texto.slice(ultimoSeparador + 1);
-      valor = parseFloat(entero + "." + decimal) || 0;
+    const texto = e.target.value.trim();
+    const valor = texto === "" ? 0 : parsearMonto(texto);
+    if (valor === null) {
+      e.target.value = formatearMonto(item.monto);
+      mostrarAviso("El monto no tiene un formato válido; no se guardaron cambios.");
+      return;
     }
     e.target.value = formatearMonto(valor);
     await updateDoc(doc(db, "users", uid, "impuestosServicios", id), { monto: valor });
@@ -262,15 +323,12 @@ function crearItemHTML(id, item) {
       e.target.select();
     });
     inputLau.addEventListener("blur", async (e) => {
-      let texto = e.target.value.replace(/[^0-9.,]/g, "");
-      const ultimoSeparador = Math.max(texto.lastIndexOf(","), texto.lastIndexOf("."));
-      let valor;
-      if (ultimoSeparador === -1) {
-        valor = parseFloat(texto) || 0;
-      } else {
-        const entero = texto.slice(0, ultimoSeparador).replace(/[.,]/g, "");
-        const decimal = texto.slice(ultimoSeparador + 1);
-        valor = parseFloat(entero + "." + decimal) || 0;
+      const texto = e.target.value.trim();
+      const valor = texto === "" ? 0 : parsearMonto(texto);
+      if (valor === null) {
+        e.target.value = formatearMonto(item.montoLau || 0);
+        mostrarAviso("El monto de Lau no tiene un formato válido; no se guardaron cambios.");
+        return;
       }
       e.target.value = formatearMonto(valor);
       await updateDoc(doc(db, "users", uid, "impuestosServicios", id), { montoLau: valor });

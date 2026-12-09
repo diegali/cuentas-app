@@ -34,15 +34,15 @@
       </div>
     </header>
 
-    <nav class="tabs">
-      <button class="tab-btn active" data-tab="extra">Panel</button>
-      <button class="tab-btn" data-tab="tarjetas">Tarjetas</button>
-      <button class="tab-btn" data-tab="impserv">Imp. y Servicios</button>
-      <button class="tab-btn" data-tab="total">Total</button>
+    <nav class="tabs" role="tablist" aria-label="Secciones de la aplicación">
+      <button id="tab-btn-extra" class="tab-btn active" type="button" role="tab" aria-controls="tab-extra" aria-selected="true" tabindex="0" data-tab="extra">Panel</button>
+      <button id="tab-btn-tarjetas" class="tab-btn" type="button" role="tab" aria-controls="tab-tarjetas" aria-selected="false" tabindex="-1" data-tab="tarjetas">Tarjetas</button>
+      <button id="tab-btn-impserv" class="tab-btn" type="button" role="tab" aria-controls="tab-impserv" aria-selected="false" tabindex="-1" data-tab="impserv">Imp. y Servicios</button>
+      <button id="tab-btn-total" class="tab-btn" type="button" role="tab" aria-controls="tab-total" aria-selected="false" tabindex="-1" data-tab="total">Total</button>
     </nav>
   </div>
   <main id="contenido">
-    <section id="tab-total" class="tab-content">
+    <section id="tab-total" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-total" tabindex="-1">
       <div class="cabecera-total">
         <h3 class="subtitulo-extra">Resumen</h3>
         <label for="selector-anio-total">Año
@@ -52,7 +52,7 @@
       <div class="grilla-total" id="grilla-total"></div>
     </section>
     <script type="module" src="js/total.js"></script>
-    <section id="tab-tarjetas" class="tab-content">
+    <section id="tab-tarjetas" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-tarjetas" tabindex="-1">
       <div class="tarjeta-selector" id="tarjeta-selector"></div>
 
       <div class="mes-selector">
@@ -90,7 +90,7 @@
       </div>
 
     </section>
-    <section id="tab-impserv" class="tab-content">
+    <section id="tab-impserv" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-impserv" tabindex="-1">
       <div class="mes-selector">
         <button id="mes-anterior">◀</button>
         <span id="mes-actual-label"></span>
@@ -122,7 +122,7 @@
         Te debe Lau: <span id="total-lau">$0</span>
       </div>
     </section>
-    <section id="tab-extra" class="tab-content active">
+    <section id="tab-extra" class="tab-content active" role="tabpanel" aria-labelledby="tab-btn-extra" tabindex="0">
       <div class="mes-extra-header">📅 <span id="mes-extra-label"></span></div>
       <section class="bloque-disponible-destacado">
         <h3 class="subtitulo-extra">Disponible diario</h3>

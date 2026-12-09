@@ -2,7 +2,8 @@ import {
     addDoc as firestoreAddDoc,
     deleteDoc as firestoreDeleteDoc,
     setDoc as firestoreSetDoc,
-    updateDoc as firestoreUpdateDoc
+    updateDoc as firestoreUpdateDoc,
+    writeBatch as firestoreWriteBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 let escriturasPendientes = 0;
@@ -66,6 +67,33 @@ export function updateDoc(...args) {
     return ejecutarConEstadoGuardado(() => firestoreUpdateDoc(...args));
 }
 
+export function guardarLoteFirestore(db, operaciones) {
+    return ejecutarConEstadoGuardado(async () => {
+        const lote = firestoreWriteBatch(db);
+
+        for (const operacion of operaciones) {
+            const { ref, data, tipo = "set", opciones } = operacion;
+            const accion = tipo.replace(/Doc$/i, "").toLowerCase();
+
+            if (!ref) throw new TypeError("Cada operación del lote necesita una referencia Firestore.");
+            if (accion === "delete") {
+                lote.delete(ref);
+            } else if (accion === "update") {
+                if (!data) throw new TypeError("La operación update necesita datos.");
+                lote.update(ref, data);
+            } else if (accion === "set") {
+                if (!data) throw new TypeError("La operación set necesita datos.");
+                if (opciones) lote.set(ref, data, opciones);
+                else lote.set(ref, data);
+            } else {
+                throw new TypeError(`Tipo de operación de lote desconocido: ${tipo}`);
+            }
+        }
+
+        return lote.commit();
+    });
+}
+
 export const TARJETAS = ["VISA HIPOTECARIO", "VISA FRANCES", "CORDOBESA", "MC MERCADO PAGO", "NARANJA X"];
 
 export function formatearMonto(valor) {
@@ -95,13 +123,94 @@ export function formatearUSD(valor) {
     return "US$ " + valor.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function parsearMonto(texto) {
-    texto = texto.replace(/[^0-9.,]/g, "");
-    const ultimoSeparador = Math.max(texto.lastIndexOf(","), texto.lastIndexOf("."));
-    if (ultimoSeparador === -1) return parseFloat(texto) || 0;
-    const entero = texto.slice(0, ultimoSeparador).replace(/[.,]/g, "");
-    const decimal = texto.slice(ultimoSeparador + 1);
-    return parseFloat(entero + "." + decimal) || 0;
+export function parsearMonto(texto, moneda = "ARS") {
+    if (typeof texto === "number") return Number.isFinite(texto) ? texto : null;
+    if (typeof texto !== "string" || !texto.trim()) return null;
+    const monedaNormalizada = String(moneda).toUpperCase() === "USD" ? "USD" : "ARS";
+    const separadorMiles = monedaNormalizada === "USD" ? "," : ".";
+
+    let limpio = texto.trim()
+        .replace(/US\$|ARS|USD|\$/gi, "")
+        .replace(/[\s\u00a0\u202f]/g, "");
+    if (!limpio || !/^[+-]?\d[\d.,]*$/.test(limpio)) return null;
+
+    const signo = limpio[0] === "-" ? -1 : 1;
+    if (limpio[0] === "-" || limpio[0] === "+") limpio = limpio.slice(1);
+    if (!limpio || !/\d/.test(limpio)) return null;
+
+    const tieneComa = limpio.includes(",");
+    const tienePunto = limpio.includes(".");
+    let parteEntera = limpio;
+    let parteDecimal = "";
+
+    if (tieneComa && tienePunto) {
+        const separadorDecimal = limpio.lastIndexOf(",") > limpio.lastIndexOf(".") ? "," : ".";
+        const indiceDecimal = limpio.lastIndexOf(separadorDecimal);
+        parteEntera = limpio.slice(0, indiceDecimal);
+        parteDecimal = limpio.slice(indiceDecimal + 1);
+        if (parteDecimal.length > 2 || (parteDecimal && !/^\d+$/.test(parteDecimal))) return null;
+        if (/[.,]/.test(parteEntera)) {
+            const separadorMilesEnTexto = parteEntera.includes(".") ? "." : ",";
+            const gruposEnteros = parteEntera.split(separadorMilesEnTexto);
+            if (gruposEnteros.some(grupo => !/^\d+$/.test(grupo)) ||
+                !/^\d{1,3}$/.test(gruposEnteros[0]) ||
+                gruposEnteros.slice(1).some(grupo => !/^\d{3}$/.test(grupo))) return null;
+        }
+    } else if (tieneComa || tienePunto) {
+        const separador = tieneComa ? "," : ".";
+        const grupos = limpio.split(separador);
+        const agrupacionValida = separador === separadorMiles && grupos.length > 1 && /^\d{1,3}$/.test(grupos[0]) &&
+            grupos.slice(1).every(grupo => /^\d{3}$/.test(grupo));
+
+        if (agrupacionValida) {
+            parteEntera = grupos.join("");
+        } else if (grupos.length === 2 && /^\d+$/.test(grupos[0]) &&
+                   grupos[1].length <= 2 && (grupos[1] === "" || /^\d+$/.test(grupos[1]))) {
+            parteEntera = grupos[0];
+            parteDecimal = grupos[1];
+        } else {
+            return null;
+        }
+    }
+
+    const digitosEnteros = parteEntera.replace(/[.,]/g, "");
+    if (parteEntera && !/^\d[\d.,]*$/.test(parteEntera)) return null;
+    if (!digitosEnteros || !/^\d+$/.test(digitosEnteros)) return null;
+
+    const valor = Number(`${digitosEnteros}${parteDecimal ? `.${parteDecimal}` : ""}`) * signo;
+    return Number.isFinite(valor) ? valor : null;
+}
+
+export function observarCambioDeDia(callback) {
+    let ultimaFecha = obtenerHoyISO();
+    let temporizador = null;
+    let activo = true;
+
+    const programarMedianoche = () => {
+        clearTimeout(temporizador);
+        const ahora = new Date();
+        const medianoche = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1);
+        temporizador = setTimeout(comprobarCambio, Math.max(1, medianoche.getTime() - ahora.getTime() + 25));
+    };
+
+    const comprobarCambio = () => {
+        if (!activo) return;
+        programarMedianoche();
+        const fechaActual = obtenerHoyISO();
+        if (fechaActual !== ultimaFecha) {
+            ultimaFecha = fechaActual;
+            callback(fechaActual);
+        }
+    };
+
+    document.addEventListener("visibilitychange", comprobarCambio);
+    programarMedianoche();
+
+    return () => {
+        activo = false;
+        clearTimeout(temporizador);
+        document.removeEventListener("visibilitychange", comprobarCambio);
+    };
 }
 
 export function mostrarAviso(texto) {

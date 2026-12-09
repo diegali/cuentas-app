@@ -242,7 +242,7 @@ button:hover {
 }
 
 .item-fila.fecha-pasada {
-  background: var(--error);
+  background: #b32632;
 }
 
 .item-fila.fecha-pasada .item-nombre,
@@ -275,7 +275,7 @@ button:hover {
 .item-fila.fecha-hoy .item-fecha-input,
 .item-fila.fecha-hoy .item-lau-input {
   background: rgba(255, 255, 255, 0.15);
-  color: inherit;
+  color: #fff;
   border-color: transparent;
 }
 
@@ -421,9 +421,10 @@ button:hover {
   color-scheme: dark;
 }
 
-.periodo-fechas input[type="date"]:focus {
+.periodo-fechas input[type="date"]:focus-visible {
   border-bottom-color: var(--accent);
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .check-debito {
@@ -740,8 +741,9 @@ input.fecha-hoy {
   padding: 2px 0;
 }
 
-.fila-dato .input-ingreso:focus {
-  outline: none;
+.fila-dato .input-ingreso:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   border-bottom-color: var(--accent);
 }
 
@@ -1030,6 +1032,11 @@ input.fecha-hoy {
     font-size: 12px;
   }
 
+  .check-periodo-pagado {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
   .periodo-fechas .check-periodo-pagado {
     grid-column: 1 / -1;
     justify-self: center;
@@ -1155,9 +1162,12 @@ input.fecha-hoy {
   }
 
   .btn-borrar-cuenta {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 4px 8px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    color: var(--error);
+    font-size: 14px;
   }
 
   .form-nuevo-acceso input,
