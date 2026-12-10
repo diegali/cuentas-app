@@ -141,19 +141,34 @@ function iniciarModulo() {
 function renderSelectorTarjetas() {
   const cont = document.getElementById("tarjeta-selector");
   cont.innerHTML = "";
+
+  const campo = document.createElement("label");
+  campo.className = "tarjeta-selector-field";
+
+  const etiqueta = document.createElement("span");
+  etiqueta.className = "tarjeta-selector-caption";
+  etiqueta.textContent = "Tarjeta";
+
+  const selector = document.createElement("select");
+  selector.className = "tarjeta-select";
+  selector.setAttribute("aria-label", "Tarjeta");
+
   TARJETAS.forEach(t => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn-tarjeta" + (t === tarjetaActual ? " active" : "");
-    btn.textContent = t;
-    btn.addEventListener("click", () => {
-      tarjetaActual = t;
-      renderSelectorTarjetas();
-      escucharDatos();
-      escucharFechasPeriodo();
-    });
-    cont.appendChild(btn);
+    const opcion = document.createElement("option");
+    opcion.value = t;
+    opcion.textContent = t;
+    selector.appendChild(opcion);
   });
+
+  selector.value = tarjetaActual;
+  selector.addEventListener("change", () => {
+    tarjetaActual = selector.value;
+    escucharDatos();
+    escucharFechasPeriodo();
+  });
+
+  campo.append(etiqueta, selector);
+  cont.appendChild(campo);
 }
 
 function cambiarMes(delta) {

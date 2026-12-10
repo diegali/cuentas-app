@@ -120,7 +120,7 @@ export function armarIdPeriodo(tarjeta, mes, anio) {
 }
 
 export function formatearUSD(valor) {
-    return "US$ " + valor.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return "USD " + valor.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function parsearMonto(texto, moneda = "ARS") {

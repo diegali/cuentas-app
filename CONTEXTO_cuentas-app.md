@@ -12,7 +12,7 @@ Repo: github.com/diegali/cuentas-app (GitHub Pages, rama main, carpeta raíz)
 ## Estado: los módulos están completos y en producción
 - `index.html` → login
 - `app.html` → shell con 4 tabs, orden: **Panel** (tab activo por defecto, `data-tab="extra"` en el código aunque el botón dice "Panel"), Total, Tarjetas, Imp. y Servicios
-- `css/styles.css` → tema oscuro/dorado y estilos responsive. Variables en `:root`: `--bg`, `--card`, `--accent` (#d4af37), `--text`, `--text-dim`, `--error`
+- `css/styles.css` → tema fintech con modo claro (predeterminado) y oscuro, acento teal/verde agua y estilos responsive. Variables en `:root` cubren superficies, inputs, fechas, foco y sombras
 - `js/firebase-config.js`, `js/auth.js`, `js/app.js` → login, logout, navegación de tabs
 - `js/impserv.js` → Impuestos y Servicios
 - `js/tarjetas.js` → Tarjetas
@@ -42,17 +42,17 @@ Se usa para eliminar duplicación entre módulos y centralizar operaciones comun
 
 **Patrón para recordar:** cualquier dato derivado que dependa de otra colección necesita su propio `onSnapshot`; una lectura puntual (`getDocs`/`getDoc`) sin listener no se entera de cambios sin F5.
 
-**CSS:** en una limpieza previa se sacaron reglas muertas/redundantes (`.form-item`, estilos redundantes de fechas) y se unificó `.btn-rapido`. Quedó pendiente sumar variables `--input-bg` (por `#23262e`) y `--hoy` (por `#7aa6c2`) a `:root` cuando se encaren cambios estéticos.
+**CSS y temas:** `--input-bg` y `--hoy` ya están definidas en `:root`. El tema claro usa blanco, grises claros y acento teal; el modo oscuro tiene sus propias superficies y acento verde agua. Los importes usan números tabulares para alinear sus cifras.
 
 ## Módulo "Impuestos y Servicios" (tab-impserv)
 - Selector de mes/año, botón "Copiar mes anterior" (con confirmación), accesos rápidos editables (`users/{uid}/config/accesosRapidos`)
 - Alta: nombre (MAYÚSCULAS), monto, fecha de vencimiento, monto Lau (opcional)
 - Listado: checkbox pagado, monto editable (foco selecciona todo, blur formatea y guarda, Enter quita foco), fecha editable, campo Lau (solo visible si `montoLau > 0`, se carga solo al crear el ítem), borrar
-- Resaltado: fila roja si venció y no está pagado (`fecha-pasada`), celeste si vence hoy (`fecha-hoy`, `#7aa6c2`)
+- Resaltado: fila roja si venció y no está pagado (`fecha-pasada`), celeste si vence hoy (`fecha-hoy`). En móvil, cada item ocupa dos filas: check/nombre truncado/fecha/borrar arriba; monto y Lau en columnas etiquetadas abajo
 - Firestore: `users/{uid}/impuestosServicios` → `{nombre, monto, montoLau, vencimiento, mes(0-11), anio, pagado}`
 
 ## Módulo "Tarjetas" (tab-tarjetas)
-- Selector de tarjeta (`TARJETAS`, centralizado en utils.js) y de mes/año
+- Selector de tarjeta como `<select>` nativo con opciones de `TARJETAS` (centralizado en utils.js); al cambiar la selección se vuelven a cargar gastos y período. También hay selector de mes/año
 - Período por tarjeta en `users/{uid}/tarjetasPeriodos/{armarIdPeriodo()}`: `fechaCierre`, `fechaVencimiento` (autoguardado), checkbox `pagado` (resalta `.periodo-fechas` y muestra "PAGADO")
 - Ítems fijos calculados y guardados en el doc de tarjetasPeriodos (NO son docs de la colección `tarjetas`):
   - CORDOBESA: sello (auto 1.5%, override manual campo `sello`), comisión (`comision`), IVA (`iva`)
@@ -66,7 +66,7 @@ Sin selector de mes propio en ninguno de los submódulos (se sacó a propósito)
 
 **Saldos por cuenta** (`extra.js`): alta nombre/saldo/tipo (banco/billetera/efectivo), agrupadas en filas por tipo (Billetera→Banco→Efectivo), logo opcional por cuenta (campo texto con nombre de archivo, imagen subida a mano a `assets/logos/`, sin picker). Las cuentas se pueden reordenar arrastrando el control de agarre dentro de su grupo; el orden se guarda como `orden` en Firestore. Colección `users/{uid}/cuentas` → `{nombre, saldo, tipo, logo?, orden?}`. Total en variable global `totalCuentasActual`.
 
-**Ahorro a guardar** (`extra.js`): lista simple nombre+monto editable. Firestore: `users/{uid}/ahorros` → `{nombre, monto}`. Total en `totalAhorroActual`.
+**Guardar** (`extra.js`): dinero reservado para el mes siguiente, en una lista simple nombre+monto editable. El botón de alta dice "Agregar para el mes siguiente". Firestore: `users/{uid}/ahorros` → `{nombre, monto}`. Total en `totalAhorroActual`.
 
 **Disponible diario** (`extra.js`): input fecha próximo cobro (`users/{uid}/config/diaCobro`). Fórmula: `(totalCuentasActual - totalAhorroActual - totalVencimientos + totalLau) / diasRestantes`. `totalVencimientos` viene de `calcularTotalVencimientosMes()` (vencimientos.js), `totalLau` de `calcularTotalLauPendiente()` (deudalau.js). Se recalcula ante cambios en cuentas, ahorro, fecha de cobro, Debe Lau y las fuentes de vencimientos.
 
@@ -96,15 +96,15 @@ Solo el dueño lee/escribe sus propios datos, patrón `users/{userId}/{document=
 
 **Tipografía:** se cambió de `'Segoe UI'` a `'Inter'` (Google Fonts, pesos 400-800), cargada en `index.html` y `app.html`. `font-family` en `css/styles.css` es `'Inter', 'Segoe UI', sans-serif`.
 
-**Disponible diario destacado:** el bloque se movió al principio del tab Panel/Extra (antes de "Saldos por cuenta"), envuelto en `<section class="bloque-disponible-destacado">` con fondo dorado tenue, borde `--accent` y el número de "Disponible por día" agrandado. Es el dato que el usuario más consulta a diario.
+**Disponible diario destacado:** el bloque se movió al principio del tab Panel/Extra (antes de "Saldos por cuenta"), envuelto en `<section class="bloque-disponible-destacado">` con un degradado teal, contraste alto y el número de "Disponible por día" agrandado. Es el dato que el usuario más consulta a diario.
 
 **Actualización en vivo de Disponible diario:** se agregaron listeners `onSnapshot` sobre `impuestosServicios` (mes/año), `tarjetas` (mes/año) y cada doc de `tarjetasPeriodos` (uno por tarjeta), todos disparando `calcularDisponibleDiario()`. También se eliminó un listener duplicado de `lauPeriodos` en `iniciarModulo()`.
 
 **Bloqueo de período pagado en Tarjetas:** al tildar "pagado", se bloquean el alta de gastos y la edición/borrado de ítems. `periodoPagadoActual` se actualiza desde `escucharFechasPeriodo()`, `guardarGasto()` se protege con una guardia y se bloquean los controles de `#form-tarjeta` y `#lista-tarjeta` salvo el checkbox de débito automático.
 
-**Metas de ahorro:** módulo nuevo separado de "Ahorro a guardar", que representa dinero comprometido para gastos del próximo período. Metas compartidas con Lau en pesos o dólares en `users/{uid}/metasAhorro` → `{nombre, moneda: "ARS"|"USD", montoPropio, montoLau}`. Muestra aportes por separado, total por meta y subtotales separados por moneda. No se suman a Disponible diario. Se agregó una sección en `app.html` y `js/metas.js`.
+**Ahorros (metas):** módulo separado de "Guardar". Las metas compartidas con Lau pueden ser en pesos o dólares y se guardan en `users/{uid}/metasAhorro` → `{nombre, moneda: "ARS"|"USD", montoPropio, montoLau}`. Muestra aportes por separado, total por meta y los subtotales en pesos y dólares en líneas distintas. `formatearUSD()` muestra el prefijo `USD`. Las metas no se suman a Disponible diario.
 
-**Select con estilo oscuro:** se unificó el estilo de `input` y `select`, con flecha SVG dorada (`appearance: none` + `background-image`) y opciones con fondo oscuro.
+**Selector de tarjetas:** el selector visual de botones fue reemplazado por un dropdown nativo accesible. El campo muestra la etiqueta "Tarjeta", la selección actual y una flecha; conserva la carga de gastos y fechas al elegir otra opción. El listado de opciones del sistema lo presenta el navegador o el dispositivo.
 
 **Exportar "Debe Lau" por WhatsApp:** botón `#ld-enviar-whatsapp` en `deudalau.js`. Se arma una tarjeta HTML fuera de pantalla en `app.html` y se convierte en PNG con html2canvas. En móviles usa `navigator.share({ files })`; en PC copia la imagen al portapapeles para pegarla en WhatsApp Web, con descarga PNG como alternativa. `ultimoCombinado` mantiene el arreglo compartido entre el render y la imagen, con orden alfabético en español.
 
@@ -112,7 +112,7 @@ Solo el dueño lee/escribe sus propios datos, patrón `users/{userId}/{document=
 
 **Instalación como aplicación:** se agregó `manifest.webmanifest`, iconos PWA y etiquetas de instalación/tema en `index.html` y `app.html`. `js/pwa.js` registra el service worker al cargar la página y controla el botón “Instalar”. Usa el aviso nativo del navegador cuando está disponible, oculta el botón si la app ya está instalada y muestra instrucciones para iOS u otros navegadores cuando la instalación debe iniciarse desde el menú. `sw.js` contiene la lógica de caché. Diego administra la versión de caché y no hay que cambiarla.
 
-**Adaptación al Nubia Focus 5G:** se añadieron reglas responsive en `css/styles.css` para anchos de hasta 480 px, con ajustes compactos hasta 420 px. Se adaptaron encabezado, pestañas, formularios, controles táctiles, selectores de mes, fechas, filas de datos, cuentas y grilla anual a dos columnas. En Impuestos/Servicios, check, nombre y tacho quedan alineados en la cabecera; los campos de monto y fecha van debajo, con el monto Lau en una fila propia cuando existe. Los tachos móviles de cuentas, tarjetas e impuestos/servicios usan un área táctil amplia con un icono visual más discreto. Se contemplan áreas seguras con `env(safe-area-inset-bottom)`.
+**Adaptación al Nubia Focus 5G:** `css/styles.css` contiene reglas responsive para anchos de hasta 480 px y ajustes más compactos hasta 420 px. Se adaptaron encabezado, pestañas, formularios, controles táctiles, selectores de mes, fechas, filas de datos, cuentas y grilla anual. En Saldos por cuenta, el nombre ocupa una fila y el saldo/acciones otra. En Tarjetas, los items son compactos y el nombre largo termina en puntos suspensivos. En Impuestos/Servicios, el item usa dos filas: check, nombre, fecha y borrar arriba; Monto y Lau en columnas abajo. Debe Lau usa botones "Mes sig." y "Enviar" en una línea, con nombres truncados. Los tachos mantienen áreas táctiles amplias y los estilos consideran `env(safe-area-inset-bottom)`.
 
 **Selector de año en Total:** se reemplazó el rótulo del año fijo por un `<select>` generado desde `js/total.js`. Las opciones se crean en un rango de cinco años antes y después del actual. Esto corrigió el problema de que el selector aparecía sin opciones. Al cambiar de año se detienen los listeners anteriores, se reinician los datos y se vuelven a suscribir las tres fuentes. Si se cambia el año antes de que termine la autenticación, después se carga la selección vigente.
 
@@ -120,7 +120,7 @@ Solo el dueño lee/escribe sus propios datos, patrón `users/{userId}/{document=
 
 **Reordenamiento táctil de cuentas:** cada tarjeta de cuenta tiene un control de agarre. El movimiento se maneja con Pointer Events y se puede usar con mouse o pantalla táctil. El orden solo se cambia dentro del grupo Banco, Billetera o Efectivo. Al soltar, se guarda un campo numérico `orden` en lote; el estado visual de arrastre debe limpiarse al soltar o cuando el navegador cancela el gesto.
 
-**Validación reciente:** se comprobó la sintaxis de los 13 archivos JavaScript y `git diff --check`. No se hizo una prueba conectada a Firebase ni en un teléfono físico.
+**Validación reciente:** se comprobaron la sintaxis de `tarjetas.js` y `styles.css`, IDs HTML únicos, la lista de opciones y el cambio de tarjeta con llamadas a los listeners de datos y período. También se probaron las filas móviles de Impuestos/Servicios entre 320 y 480 px. No se hizo una prueba conectada a Firebase ni en un teléfono físico.
 
 ## Rendimiento de Disponible diario
 Se revisó como posible refactor y se concluyó que no es urgente porque la app funciona bien. El cálculo puede repetir lecturas de Firestore al actualizarse sus fuentes. Si aparece lentitud, medir primero y considerar reutilizar en memoria los datos recibidos por snapshots. No se modificó este comportamiento.

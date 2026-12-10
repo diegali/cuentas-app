@@ -206,9 +206,9 @@
             </form>
           </details>
           <ul id="lista-metas" class="lista-items"></ul>
-          <div class="total-mes">
-            Total en pesos: <span id="total-metas-ars">$0</span><br>
-            Total en dólares: <span id="total-metas-usd">US$ 0</span>
+          <div class="total-mes metas-totales">
+            <div class="total-mes-linea">Total en pesos: <span id="total-metas-ars">$0</span></div>
+            <div class="total-mes-linea">Total en dólares: <span id="total-metas-usd">USD 0</span></div>
           </div>
         </section>
       </div>
@@ -218,8 +218,8 @@
             <div class="titulo-con-check">
               <h3>Debe Lau <label class="check-periodo-pagado"><input type="checkbox" id="ld-pagado"><span
                     id="ld-pagado-texto">Pagado</span></label></h3>
-              <button type="button" id="ld-ver-siguiente" class="btn-ver-siguiente">Ver mes que viene ▶</button>
-              <button type="button" id="ld-enviar-whatsapp" class="btn-ver-siguiente">📤 Enviar por WhatsApp</button>
+              <button type="button" id="ld-ver-siguiente" class="btn-ver-siguiente" title="Ver mes que viene" aria-label="Ver mes que viene">Mes sig.</button>
+              <button type="button" id="ld-enviar-whatsapp" class="btn-ver-siguiente" title="Enviar por WhatsApp" aria-label="Enviar por WhatsApp">Enviar</button>
             </div>
             <hr class="separador-extra">
             <ul id="lista-lau"></ul>

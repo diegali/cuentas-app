@@ -454,10 +454,60 @@ button:disabled {
 }
 
 .tarjeta-selector {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.tarjeta-selector-field {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tarjeta-selector-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--focus-ring);
+}
+
+.tarjeta-selector-caption {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.tarjeta-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 2px 32px 2px 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background-color: transparent;
+  background-position: right 2px center;
+  background-size: 16px;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tarjeta-select:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.tarjeta-select option {
+  background: var(--card);
+  color: var(--text);
 }
 
 .btn-tarjeta {
@@ -2200,6 +2250,24 @@ select:focus-visible {
   text-align: right;
 }
 
+.dashboard-goals > .metas-totales {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.dashboard-goals > .metas-totales .total-mes-linea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dashboard-goals > .metas-totales .total-mes-linea span {
+  white-space: nowrap;
+}
+
 .dashboard-add-details {
   margin-top: 14px;
   padding-top: 12px;
@@ -2336,7 +2404,9 @@ select:focus-visible {
   color: var(--text);
   font-size: 13px;
   font-weight: 650;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
   text-align: left;
 }
 
@@ -2696,6 +2766,43 @@ select:focus-visible {
   margin-top: 14px;
 }
 
+.dashboard-lau-card #lista-lau .item-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-areas: "nombre monto";
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  box-shadow: none;
+}
+
+.dashboard-lau-card #lista-lau .item-nombre {
+  grid-area: nombre;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-lau-card #lista-lau .item-monto {
+  grid-area: monto;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 750;
+  text-align: right;
+  white-space: nowrap;
+}
+
 .dashboard-lau-card .separador-extra,
 .dashboard-accounts > .separador-extra,
 .dashboard-savings > .separador-extra,
@@ -2789,9 +2896,27 @@ select:focus-visible {
   }
 
   #lista-cuentas .item-cuenta {
-    grid-template-columns: 34px minmax(0, 1fr) minmax(82px, 112px) 44px 44px;
+    grid-template-columns: 34px minmax(0, 1fr) 44px 44px;
+    grid-template-rows: auto 44px;
+    grid-template-areas:
+      "icono nombre nombre nombre"
+      "icono monto arrastrar borrar";
     gap: 5px;
     padding: 9px 8px;
+  }
+
+  #lista-cuentas .item-cuenta .cuenta-icono {
+    grid-area: icono;
+  }
+
+  #lista-cuentas .item-cuenta .item-nombre {
+    grid-area: nombre;
+  }
+
+  #lista-cuentas .item-cuenta .item-monto-input {
+    grid-area: monto;
+    max-width: 148px;
+    justify-self: start;
   }
 
   #lista-cuentas .item-cuenta .btn-arrastrar-cuenta,
@@ -2800,6 +2925,14 @@ select:focus-visible {
     height: 44px;
     min-width: 44px;
     min-height: 44px;
+  }
+
+  #lista-cuentas .item-cuenta .btn-arrastrar-cuenta {
+    grid-area: arrastrar;
+  }
+
+  #lista-cuentas .item-cuenta .btn-borrar-cuenta {
+    grid-area: borrar;
   }
 
   #lista-cuentas .item-cuenta .item-monto-input {
@@ -2830,6 +2963,37 @@ select:focus-visible {
 
   #lista-vencimientos .item-monto {
     font-size: 12px;
+  }
+
+  .dashboard-lau-card .titulo-con-check > .titulo-con-check {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .dashboard-lau-card .titulo-con-check > .titulo-con-check > h3 {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .dashboard-lau-card .titulo-con-check > .titulo-con-check > .btn-ver-siguiente {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 7px 8px;
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .dashboard-lau-card #lista-lau .item-fila {
+    gap: 8px;
+    padding: 8px 10px;
   }
 
   .tabs {
@@ -2872,6 +3036,142 @@ select:focus-visible {
   .estado-guardado {
     bottom: calc(88px + env(safe-area-inset-bottom));
   }
+
+  #tab-tarjetas .item-fila:not(.item-cuenta) {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px;
+  }
+
+  #tab-tarjetas .item-fila .item-nombre {
+    flex: 1 1 0%;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #tab-tarjetas .item-fila .item-cuota {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  #tab-tarjetas .item-fila .item-monto-input {
+    flex: 0 1 84px;
+    width: 84px;
+    min-width: 54px;
+    min-height: 40px;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+
+  #tab-tarjetas .item-fila .item-lau-input {
+    flex: 0 1 72px;
+    width: 72px;
+    min-width: 48px;
+    min-height: 40px;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+
+  #tab-tarjetas .item-fila .item-monto {
+    flex: 0 0 auto;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  #tab-tarjetas .item-fila .btn-borrar {
+    flex: 0 0 44px;
+  }
+
+  #tab-impserv .item-fila {
+    position: relative;
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 44px;
+    grid-template-rows: 44px 48px;
+    grid-template-areas:
+      "check nombre fecha borrar"
+      "monto monto lau lau";
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  #tab-impserv .item-fila.con-lau {
+    grid-template-areas:
+      "check nombre fecha borrar"
+      "monto monto lau lau";
+  }
+
+  #tab-impserv .item-fila:not(.con-lau) {
+    grid-template-areas:
+      "check nombre fecha borrar"
+      "monto monto monto monto";
+  }
+
+  #tab-impserv .item-fila::before,
+  #tab-impserv .item-fila.con-lau::after {
+    position: absolute;
+    z-index: 1;
+    top: 61px;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: var(--input-bg);
+    color: var(--text-dim);
+    font-size: 9px;
+    font-weight: 650;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  #tab-impserv .item-fila::before {
+    left: 12px;
+    content: "Monto";
+  }
+
+  #tab-impserv .item-fila.con-lau::after {
+    left: calc(49% - 1px);
+    content: "Lau";
+  }
+
+  #tab-impserv .item-fila.fecha-pasada::before,
+  #tab-impserv .item-fila.fecha-pasada::after {
+    background: var(--overdue-input);
+    color: var(--overdue-fg);
+  }
+
+  #tab-impserv .item-fila.fecha-hoy::before,
+  #tab-impserv .item-fila.fecha-hoy::after {
+    background: var(--today-input);
+    color: var(--today-fg);
+  }
+
+  #tab-impserv .item-fila .item-nombre {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #tab-impserv .item-fila .item-monto-input,
+  #tab-impserv .item-fila .item-fecha-input,
+  #tab-impserv .item-fila .item-lau-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+
+  #tab-impserv .item-fila .item-monto-input {
+    text-align: right;
+  }
 }
 
 @media (max-width: 420px) {
@@ -2885,7 +3185,11 @@ select:focus-visible {
   }
 
   #lista-cuentas .item-cuenta {
-    grid-template-columns: 30px minmax(0, 1fr) minmax(76px, 96px) 44px 44px;
+    grid-template-columns: 30px minmax(0, 1fr) 44px 44px;
+    grid-template-rows: auto 44px;
+    grid-template-areas:
+      "icono nombre nombre nombre"
+      "icono monto arrastrar borrar";
     gap: 4px;
     padding: 8px 6px;
   }
