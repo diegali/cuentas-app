@@ -2880,19 +2880,78 @@ select:focus-visible {
   }
 
   .dashboard-goals > #lista-metas .item-meta {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+    position: relative;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto;
     grid-template-areas:
-      "nombre nombre borrar"
-      "propio lau ."
-      "total total total";
-    gap: 10px 8px;
-    padding: 12px;
+      "nombre nombre nombre"
+      "propio lau total";
+    gap: 8px 7px;
+    padding: 10px;
+  }
+
+  .dashboard-goals > #lista-metas .item-nombre {
+    display: block;
+    align-self: center;
+    min-height: 44px;
+    padding-right: 48px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 44px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dashboard-goals > #lista-metas .badge-moneda {
+    vertical-align: middle;
+  }
+
+  .dashboard-goals > #lista-metas .btn-borrar {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    grid-area: auto;
+  }
+
+  .dashboard-goals > #lista-metas .meta-input-group {
+    display: grid;
+    grid-template-rows: 12px 40px;
+    gap: 3px;
+  }
+
+  .dashboard-goals > #lista-metas .meta-input-group small {
+    font-size: 9px;
+    line-height: 12px;
+    text-align: left;
+  }
+
+  .dashboard-goals > #lista-metas .meta-input-group input {
+    min-height: 40px;
+    padding: 4px;
+    font-size: 10px;
+    text-align: right;
   }
 
   .dashboard-goals > #lista-metas .meta-total {
-    justify-self: end;
-    padding-top: 8px;
-    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-rows: 12px 40px;
+    align-items: center;
+    justify-items: start;
+    gap: 3px;
+    padding: 0;
+    overflow: hidden;
+    border-top: 0;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+
+  .dashboard-goals > #lista-metas .meta-total::before {
+    grid-row: 1;
+    color: var(--text-dim);
+    content: "Total";
+    font-size: 9px;
+    font-weight: 650;
+    line-height: 12px;
   }
 
   #lista-cuentas .item-cuenta {
@@ -3213,6 +3272,143 @@ select:focus-visible {
     min-height: 52px;
     padding-right: 2px;
     padding-left: 2px;
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 360px) {
+  .dashboard-goals > #lista-metas .meta-input-group input {
+    padding-right: 2px;
+    padding-left: 2px;
+    font-size: 9px;
+  }
+
+  .dashboard-goals > #lista-metas .meta-total {
+    font-size: 9px;
+  }
+}
+
+#tab-tarjetas .mes-selector {
+  margin-bottom: 12px;
+}
+
+#tab-tarjetas .periodo-fechas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 10px;
+}
+
+#tab-tarjetas .periodo-fechas > label {
+  display: grid;
+  grid-template-rows: auto 40px;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+#tab-tarjetas .periodo-etiqueta {
+  display: block;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+#tab-tarjetas .periodo-fechas input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 11px;
+}
+
+#tab-tarjetas .periodo-fechas .check-periodo-pagado {
+  grid-column: auto;
+  justify-self: stretch;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+#tab-tarjetas .periodo-check-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--input-bg);
+  color: var(--text);
+}
+
+#tab-tarjetas .periodo-check-control input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+#tab-tarjetas #tj-pagado-texto {
+  display: inline-block;
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--hoy);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+#tab-tarjetas .periodo-fechas.periodo-pagado {
+  border-color: var(--hoy);
+  background: var(--hoy-soft);
+}
+
+#tab-tarjetas .periodo-fechas.periodo-pagado .periodo-check-control {
+  border-color: var(--hoy);
+}
+
+#tab-impserv .dashboard-add-details[open] > .form-nuevo-acceso {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+#tab-tarjetas .dashboard-add-details:not([open]) > .form-item,
+#tab-impserv .dashboard-add-details:not([open]) > .form-item,
+#tab-impserv .dashboard-add-details:not([open]) > .form-nuevo-acceso {
+  display: none !important;
+}
+
+#tab-tarjetas .dashboard-add-details[open] > .form-item,
+#tab-impserv .dashboard-add-details[open] > .form-item,
+#tab-impserv .dashboard-add-details[open] > .form-nuevo-acceso {
+  display: grid;
+}
+
+@media (max-width: 360px) {
+  #tab-tarjetas #tj-pagado-texto {
     font-size: 9px;
   }
 }

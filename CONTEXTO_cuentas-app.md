@@ -47,17 +47,19 @@ Se usa para eliminar duplicación entre módulos y centralizar operaciones comun
 ## Módulo "Impuestos y Servicios" (tab-impserv)
 - Selector de mes/año, botón "Copiar mes anterior" (con confirmación), accesos rápidos editables (`users/{uid}/config/accesosRapidos`)
 - Alta: nombre (MAYÚSCULAS), monto, fecha de vencimiento, monto Lau (opcional)
+- El formulario de alta y el de creación de accesos rápidos están dentro de `<details>` plegados por defecto. Los botones de acceso rápido ya existentes siguen visibles.
 - Listado: checkbox pagado, monto editable (foco selecciona todo, blur formatea y guarda, Enter quita foco), fecha editable, campo Lau (solo visible si `montoLau > 0`, se carga solo al crear el ítem), borrar
 - Resaltado: fila roja si venció y no está pagado (`fecha-pasada`), celeste si vence hoy (`fecha-hoy`). En móvil, cada item ocupa dos filas: check/nombre truncado/fecha/borrar arriba; monto y Lau en columnas etiquetadas abajo
 - Firestore: `users/{uid}/impuestosServicios` → `{nombre, monto, montoLau, vencimiento, mes(0-11), anio, pagado}`
 
 ## Módulo "Tarjetas" (tab-tarjetas)
 - Selector de tarjeta como `<select>` nativo con opciones de `TARJETAS` (centralizado en utils.js); al cambiar la selección se vuelven a cargar gastos y período. También hay selector de mes/año
-- Período por tarjeta en `users/{uid}/tarjetasPeriodos/{armarIdPeriodo()}`: `fechaCierre`, `fechaVencimiento` (autoguardado), checkbox `pagado` (resalta `.periodo-fechas` y muestra "PAGADO")
+- Período por tarjeta en `users/{uid}/tarjetasPeriodos/{armarIdPeriodo()}`: `fechaCierre`, `fechaVencimiento` (autoguardado), checkbox `pagado` (resalta `.periodo-fechas` y muestra "PAGADO"). En la interfaz, Cierre, Vencimiento y Pagado ocupan tres columnas con rótulos encima; el check y "PAGADO" quedan juntos en una fila
 - Ítems fijos calculados y guardados en el doc de tarjetasPeriodos (NO son docs de la colección `tarjetas`):
   - CORDOBESA: sello (auto 1.5%, override manual campo `sello`), comisión (`comision`), IVA (`iva`)
-  - MC MERCADO PAGO: solo sello (mismo criterio), sin comisión ni IVA
+- MC MERCADO PAGO: solo sello (mismo criterio), sin comisión ni IVA
 - Alta de gasto: descripción, monto, cuota actual/total (opcional, genera un doc por cuota restante), monto Lau, débito automático (genera 24 meses, constante `MESES_DEBITO_AUTOMATICO`)
+- El formulario de alta de gastos está dentro de un `<details>` plegado por defecto; conserva el mismo `id` y los mismos eventos de `tarjetas.js`
 - Totales en vivo: "Total del mes" (resta montoLau + suma fijos), "Te debe Lau" (suma montoLau), "Total general" (bruto)
 - Firestore: `users/{uid}/tarjetas` → `{tarjeta, descripcion, monto, montoLau, cuotaActual, cuotaTotal, mes, anio, debitoAutomatico}`. Query `where tarjeta/mes/anio + orderBy descripcion` → requiere índice compuesto (ya creado)
 
@@ -102,9 +104,13 @@ Solo el dueño lee/escribe sus propios datos, patrón `users/{userId}/{document=
 
 **Bloqueo de período pagado en Tarjetas:** al tildar "pagado", se bloquean el alta de gastos y la edición/borrado de ítems. `periodoPagadoActual` se actualiza desde `escucharFechasPeriodo()`, `guardarGasto()` se protege con una guardia y se bloquean los controles de `#form-tarjeta` y `#lista-tarjeta` salvo el checkbox de débito automático.
 
-**Ahorros (metas):** módulo separado de "Guardar". Las metas compartidas con Lau pueden ser en pesos o dólares y se guardan en `users/{uid}/metasAhorro` → `{nombre, moneda: "ARS"|"USD", montoPropio, montoLau}`. Muestra aportes por separado, total por meta y los subtotales en pesos y dólares en líneas distintas. `formatearUSD()` muestra el prefijo `USD`. Las metas no se suman a Disponible diario.
+**Ahorros (metas):** módulo separado de "Guardar". Las metas compartidas con Lau pueden ser en pesos o dólares y se guardan en `users/{uid}/metasAhorro` → `{nombre, moneda: "ARS"|"USD", montoPropio, montoLau}`. Muestra aportes por separado, total por meta y los subtotales en pesos y dólares en líneas distintas. En móvil, cada meta pone nombre y borrar arriba, con los importes "Vos", "Lau" y "Total" en una sola línea; hasta 360 px reduce a 9 px la tipografía de los montos para que entren completos. `formatearUSD()` muestra el prefijo `USD`. Las metas no se suman a Disponible diario.
 
 **Selector de tarjetas:** el selector visual de botones fue reemplazado por un dropdown nativo accesible. El campo muestra la etiqueta "Tarjeta", la selección actual y una flecha; conserva la carga de gastos y fechas al elegir otra opción. El listado de opciones del sistema lo presenta el navegador o el dispositivo.
+
+**Formularios plegables:** en Tarjetas, Impuestos y Servicios, los formularios para agregar quedan cerrados hasta tocar su rótulo "Agregar…". También se pliega el formulario para crear accesos rápidos, pero los accesos existentes siguen visibles. Se mantienen los IDs de los formularios y la lógica de JavaScript; CSS oculta explícitamente el contenido cuando el `<details>` está cerrado.
+
+**Período de Tarjetas:** los controles de cierre, vencimiento y pagado quedan separados de la navegación mensual y alineados en tres columnas, cada uno con su rótulo arriba. El checkbox y el estado "PAGADO" aparecen juntos y centrados en el mismo control.
 
 **Exportar "Debe Lau" por WhatsApp:** botón `#ld-enviar-whatsapp` en `deudalau.js`. Se arma una tarjeta HTML fuera de pantalla en `app.html` y se convierte en PNG con html2canvas. En móviles usa `navigator.share({ files })`; en PC copia la imagen al portapapeles para pegarla en WhatsApp Web, con descarga PNG como alternativa. `ultimoCombinado` mantiene el arreglo compartido entre el render y la imagen, con orden alfabético en español.
 
@@ -120,7 +126,7 @@ Solo el dueño lee/escribe sus propios datos, patrón `users/{userId}/{document=
 
 **Reordenamiento táctil de cuentas:** cada tarjeta de cuenta tiene un control de agarre. El movimiento se maneja con Pointer Events y se puede usar con mouse o pantalla táctil. El orden solo se cambia dentro del grupo Banco, Billetera o Efectivo. Al soltar, se guarda un campo numérico `orden` en lote; el estado visual de arrastre debe limpiarse al soltar o cuando el navegador cancela el gesto.
 
-**Validación reciente:** se comprobaron la sintaxis de `tarjetas.js` y `styles.css`, IDs HTML únicos, la lista de opciones y el cambio de tarjeta con llamadas a los listeners de datos y período. También se probaron las filas móviles de Impuestos/Servicios entre 320 y 480 px. No se hizo una prueba conectada a Firebase ni en un teléfono físico.
+**Validación reciente:** se comprobaron la sintaxis de `tarjetas.js` y `styles.css`, IDs HTML únicos, la lista de opciones y el cambio de tarjeta con llamadas a los listeners de datos y período. Se verificó que las altas comiencen plegadas y se abran al tocar su rótulo. Cierre, Vencimiento y Pagado se probaron alineados a 320, 360, 390, 420, 480 y 1280 px; también se comprobó que "PAGADO" quede junto al checkbox. `git diff --check` pasó para `app.html` y `css/styles.css`. En estas correcciones no se modificaron archivos JavaScript ni `sw.js`. No se hizo una prueba conectada a Firebase ni en un teléfono físico.
 
 ## Rendimiento de Disponible diario
 Se revisó como posible refactor y se concluyó que no es urgente porque la app funciona bien. El cálculo puede repetir lecturas de Firestore al actualizarse sus fuentes. Si aparece lentitud, medir primero y considerar reutilizar en memoria los datos recibidos por snapshots. No se modificó este comportamiento.

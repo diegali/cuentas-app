@@ -64,23 +64,38 @@
         <button id="tj-mes-anterior">◀</button>
         <span id="tj-mes-actual-label"></span>
         <button id="tj-mes-siguiente">▶</button>
-        <div class="periodo-fechas">
-          <label>🔒 <input type="date" id="tj-fecha-cierre"></label>
-          <label>⏰ <input type="date" id="tj-fecha-vencimiento"></label>
-          <label class="check-periodo-pagado">✔ <input type="checkbox" id="tj-pagado"><span
-              id="tj-pagado-texto"></span></label>
-        </div>
       </div>
 
-      <form id="form-tarjeta" class="form-item">
-        <input type="text" id="tj-descripcion" placeholder="Descripción" required>
-        <input type="number" id="tj-monto" placeholder="Monto cuota" step="0.01" required>
-        <input type="number" id="tj-cuota-actual" placeholder="Cuota actual" min="1">
-        <input type="number" id="tj-cuota-total" placeholder="Cuota total" min="1">
-        <input type="number" id="tj-monto-lau" placeholder="Monto Lau (opcional)" step="0.01">
-        <label class="check-debito"><input type="checkbox" id="tj-debito-automatico"> Débito automático</label>
-        <button type="submit">Agregar</button>
-      </form>
+      <div class="periodo-fechas">
+        <label>
+          <span class="periodo-etiqueta">Cierre</span>
+          <input type="date" id="tj-fecha-cierre">
+        </label>
+        <label>
+          <span class="periodo-etiqueta">Vencimiento</span>
+          <input type="date" id="tj-fecha-vencimiento">
+        </label>
+        <label class="check-periodo-pagado">
+          <span class="periodo-etiqueta">Pagado</span>
+          <span class="periodo-check-control">
+            <input type="checkbox" id="tj-pagado">
+            <span id="tj-pagado-texto"></span>
+          </span>
+        </label>
+      </div>
+
+      <details class="dashboard-add-details">
+        <summary>Agregar gasto</summary>
+        <form id="form-tarjeta" class="form-item">
+          <input type="text" id="tj-descripcion" placeholder="Descripción" required>
+          <input type="number" id="tj-monto" placeholder="Monto cuota" step="0.01" required>
+          <input type="number" id="tj-cuota-actual" placeholder="Cuota actual" min="1">
+          <input type="number" id="tj-cuota-total" placeholder="Cuota total" min="1">
+          <input type="number" id="tj-monto-lau" placeholder="Monto Lau (opcional)" step="0.01">
+          <label class="check-debito"><input type="checkbox" id="tj-debito-automatico"> Débito automático</label>
+          <button type="submit">Agregar</button>
+        </form>
+      </details>
 
       <ul id="lista-tarjeta" class="lista-items"></ul>
 
@@ -105,18 +120,24 @@
 
       <div class="botones-rapidos" id="botones-rapidos"></div>
 
-      <form id="form-nuevo-acceso" class="form-nuevo-acceso">
-        <input type="text" id="nuevo-acceso-nombre" placeholder="Nuevo acceso rápido">
-        <button type="submit">+</button>
-      </form>
+      <details class="dashboard-add-details">
+        <summary>Agregar acceso rápido</summary>
+        <form id="form-nuevo-acceso" class="form-nuevo-acceso">
+          <input type="text" id="nuevo-acceso-nombre" placeholder="Nuevo acceso rápido">
+          <button type="submit">+</button>
+        </form>
+      </details>
 
-      <form id="form-impserv" class="form-item">
-        <input type="text" id="is-nombre" placeholder="Nombre" required>
-        <input type="number" id="is-monto" placeholder="Monto" step="0.01" required>
-        <input type="date" id="is-vencimiento" required>
-        <input type="number" id="is-monto-lau" placeholder="Monto Lau (opcional)" step="0.01">
-        <button type="submit">Agregar</button>
-      </form>
+      <details class="dashboard-add-details">
+        <summary>Agregar impuesto o servicio</summary>
+        <form id="form-impserv" class="form-item">
+          <input type="text" id="is-nombre" placeholder="Nombre" required>
+          <input type="number" id="is-monto" placeholder="Monto" step="0.01" required>
+          <input type="date" id="is-vencimiento" required>
+          <input type="number" id="is-monto-lau" placeholder="Monto Lau (opcional)" step="0.01">
+          <button type="submit">Agregar</button>
+        </form>
+      </details>
 
       <ul id="lista-impserv" class="lista-items"></ul>
 
